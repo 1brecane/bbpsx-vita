@@ -155,3 +155,10 @@ To hand the data to other people, `make_release_data.sh SRC DEST` copies a worki
 
 ## Opening cutscene (new game and new game plus)
 `tools/make_intro.sh` builds `granter.bin`, `gi_chair.bin` and `snd/mus_gi1.wav` (Part 1 of the opening, Seq_GameIntroP1: the Contract Granter). Copy them to `ux0:data/bbpsx/` (the wav to `snd/`). START / X / O skips it; `intro_test.txt` plays it at every start, `nointro.txt` turns it off. The camera path is baked into `main.c` (made by `tools/gen_intro_cam.py`). Part 2 is not in yet.
+## License
+
+The code in this repository (the C source, the map tools and the build scripts) is under the MIT License: see LICENSE.
+
+It does not include any game assets. The Bloodborne PSX fan game's files, anything converted from them, and Bloodborne itself belong to their owners and are not covered by this license. To run the port you need your own copy of the game data on your Vita, in ux0:data/bbpsx/.
+
+Pull requests are welcome.
