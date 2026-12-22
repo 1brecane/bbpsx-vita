@@ -56,11 +56,14 @@ typedef struct { int echoes; EchoDrop drop; char lamp_map[40]; float lx, ly, lz;
 static MapState last_written[MAX_MAPS]; static EchoSave last_es; static int have_last;
 // save_safe: a save is written to save.tmp first and only takes the place of save.bin once it is complete, so a crash or an empty battery
 // can never leave half a save. save.bak is the previous save; it only exists for the moment of the swap.
+static void save_wait(void);
 static void save_delete(int slot) {
+    save_wait();
     static const char *E_[] = { "bin", "tmp", "bak" };
     for (int i = 0; i < 3; i++) { char p[96]; slot_file(p, sizeof p, "save", E_[i], slot); remove(p); }
 }
 static FILE *save_open(int slot) {      // for reading; puts the previous save back if the game stopped in the middle of a swap
+    save_wait();
     char p[96], bak[96]; slot_file(p, sizeof p, "save", "bin", slot); slot_file(bak, sizeof bak, "save", "bak", slot);
     FILE *f = fopen(p, "rb"); if (f) return f;
     if (rename(bak, p) != 0) return NULL;
@@ -72,19 +75,56 @@ static int save_swap_in(const char *tmp, int slot) {      // save.tmp becomes sa
     if (rename(tmp, p) != 0) { rename(bak, p); return 0; }
     remove(bak); return 1;
 }
-static void save_write(int force) {
+// save_thread: writing the file takes the card tens of milliseconds, so it happens on a thread of its own: save_write only takes a copy of
+// what has to be saved. One job at a time: g_sj_busy is set by the game and cleared by the thread once the file is in place.
+static struct { MapState ms[MAX_MAPS]; EchoSave es; int slot; } g_sj;
+static volatile int g_sj_busy, g_sj_result, g_sj_us;      // result: 0 nothing to report, 1 written, -1 could not open, -2 write failed, -3 could not be swapped in
+static int g_sj_sema = -1, g_sj_thread = -1;
+static int save_job_run(void) {      // writes g_sj to the card; returns a g_sj_result value
+    char sp_[96]; slot_file(sp_, sizeof sp_, "save", "tmp", g_sj.slot); FILE *f = fopen(sp_, "wb");
+    if (!f) return -1;
+    uint32_t hdr[3] = { 0x31534242u, (uint32_t)sizeof(MapState), MAX_MAPS };
+    int ok = fwrite(hdr, sizeof hdr, 1, f) == 1 && fwrite(g_sj.ms, sizeof g_sj.ms, 1, f) == 1 && fwrite(&g_sj.es, sizeof g_sj.es, 1, f) == 1;
+    if (fflush(f) != 0) ok = 0;
+    fsync(fileno(f));
+    if (fclose(f) != 0) ok = 0;
+    if (!ok) { remove(sp_); return -2; }
+    return save_swap_in(sp_, g_sj.slot) ? 1 : -3;
+}
+static void save_job_do(void) {
+    uint64_t t0 = sceKernelGetProcessTimeWide(); int r = save_job_run();
+    g_sj_us = (int)(sceKernelGetProcessTimeWide() - t0); g_sj_result = r;
+    __sync_synchronize(); g_sj_busy = 0;
+}
+static int save_thread_fn(SceSize n, void *p) { (void)n; (void)p; for (;;) { sceKernelWaitSema(g_sj_sema, 1, NULL); if (g_sj_busy) save_job_do(); } return 0; }
+static void save_report(void) {      // logs how the last write went (from the game's thread: maplog is not made for two); a failed one is tried again
+    if (g_sj_busy || !g_sj_result) return;
+    int r = g_sj_result; g_sj_result = 0; char t[160];
+    if (r == 1) {
+        int dead = 0; for (int i = 0; i < MAX_MAPS; i++) if (g_sj.ms[i].used) for (int k = 0; k < MAX_ENEMIES; k++) dead += g_sj.ms[i].edead[k];
+        snprintf(t, sizeof t, "save.bin written in %d ms, %d dead enemies remembered", g_sj_us / 1000, dead);
+    } else { have_last = 0; snprintf(t, sizeof t, "save.bin: %s, the old save is kept", r == -1 ? "could not open for writing" : r == -2 ? "write failed" : "could not be replaced"); }
+    maplog("%s%s", t, "");
+}
+static void save_wait(void) { while (g_sj_busy) sceKernelDelayThread(1000); save_report(); }
+static void save_job_start(int force) {
+    if (g_sj_thread < 0 && g_sj_sema < 0) {
+        g_sj_sema = sceKernelCreateSema("bbpsx_save", 0, 0, 1, NULL);
+        if (g_sj_sema >= 0) g_sj_thread = sceKernelCreateThread("bbpsx_save", save_thread_fn, 0xB0, 0x10000, 0, 0, NULL);      // 0xB0: below the game's own thread
+        if (g_sj_thread >= 0 && sceKernelStartThread(g_sj_thread, 0, NULL) < 0) g_sj_thread = -1;
+    }
+    g_sj_busy = 1; __sync_synchronize();
+    if (g_sj_thread < 0 || sceKernelSignalSema(g_sj_sema, 1) < 0) save_job_do();      // no thread: write it here, as before
+    if (force) save_wait();
+}
+static void save_write(int force) {      // force: write even if nothing changed, and wait until it is on the card
+    save_report();
     EchoSave es; memset(&es, 0, sizeof es); quick_ready(); memcpy(es.inv, g_inv, sizeof es.inv); memcpy(es.quick, g_quick, sizeof es.quick); es.quick_sel = g_quick_sel; memcpy(es.eq, g_eq, sizeof es.eq); es.eq_r = g_eq_r; es.eq_l = g_eq_l; es.eq_set = 1; memcpy(es.wstore, g_wstore, sizeof es.wstore); for (int k_ = 0; k_ < 3; k_++) { es.wx_store[k_] = g_wstore[12 + k_]; es.wx_own[k_] = g_wown[12 + k_]; es.wx_lv[k_] = g_wlv[12 + k_]; } es.gh_beaten = g_gh_beaten; es.shop_unl = g_shop_unl; es.hk_hp = g_hk_hp; es.hk_eh = g_hk_eh; es.rom_seen = g_rom_seen; es.amg_dead = amg_dead_get(); es.ml_own = g_wown[15]; es.ml_store = g_wstore[15]; es.ml_lv = g_wlv[15]; es.moon_seen = g_moon_seen; memcpy(es.astore, g_astore, sizeof es.astore); memcpy(es.istore, g_istore, sizeof es.istore); es.mhat = g_mhat; es.mhat_own = g_mhat_own; es.att[0] = g_att[0]; es.att[1] = g_att[1]; es.att_set = 1; es.echoes = g_echoes; es.drop = g_drop; snprintf(es.lamp_map, sizeof es.lamp_map, "%s", g_lamp_map); es.lx = g_lamp_x; es.ly = g_lamp_y; es.lz = g_lamp_z; es.lamp_set = g_lamp_set; es.gas_dead = g_rush ? g_rs[0] : g_gas_dead; es.eileen_met = g_eileen_met; es.arena_done = g_arena_done; es.eil_state = g_eil_state; memcpy(es.stats, g_stat, sizeof es.stats); es.arcane = g_stat[5]; es.ng = g_ng; es.doll_met = g_doll_met; memcpy(es.wlv, g_wlv, sizeof es.wlv); es.gil_gone = g_gil_gone; memcpy(es.wown, g_wown, sizeof es.wown); memcpy(es.attown, g_att_own, sizeof g_att_own); es.doll_hi = g_doll_hi; es.hd_done = g_hd_done; memcpy(es.litmap, g_lit_map, sizeof g_lit_map); memcpy(es.litx, g_lit_x, sizeof g_lit_x); memcpy(es.lity, g_lit_y, sizeof g_lit_y); es.lit_n = g_lit_n; es.dream_seen = g_dream_seen; es.vb_set = 1; es.vials_s = g_cur_vials >= 0 ? g_cur_vials : g_start_vials; es.bullets_s = g_cur_bullets >= 0 ? g_cur_bullets : g_start_bullets; es.gift_s[0] = g_gift_taken[0]; es.gift_s[1] = g_gift_taken[1]; es.sick_open = g_sick_open; es.insight = g_insight; es.redo_gas = g_rush ? g_rs[4] : g_gas_redo; es.redo_cb = g_rush ? g_rs[5] : g_cb_redo; es.gb_dead = g_rush ? g_rs[2] : g_gb_dead; es.gh_dead = g_rush ? g_rs[3] : g_gh_dead; es.gh_redo = g_rush ? g_rs[7] : g_gh_redo; es.gb_redo = g_rush ? g_rs[6] : g_gb_redo; es.cb_dead = g_rush ? g_rs[1] : g_cb_dead;      // cb_saved: the Cleric Beast stays dead after quitting
     if (!force && have_last && !memcmp(last_written, mstate, sizeof mstate) && !memcmp(&last_es, &es, sizeof es)) return;
-    char sp_[96]; slot_file(sp_, sizeof sp_, "save", "tmp", g_slot); FILE *f = fopen(sp_, "wb");
-    if (!f) { maplog("save.bin: could not open for writing%s%s", "", ""); return; }
-    uint32_t hdr[3] = { 0x31534242u, (uint32_t)sizeof(MapState), MAX_MAPS };
-    size_t a = fwrite(hdr, sizeof hdr, 1, f), b = fwrite(mstate, sizeof mstate, 1, f), c = fwrite(&es, sizeof es, 1, f);
-    int flushed = fflush(f) == 0; fsync(fileno(f)); int closed = fclose(f) == 0;
-    if (a != 1 || b != 1 || c != 1 || !flushed || !closed) { remove(sp_); maplog("save.bin: write failed, the old save is kept%s%s", "", ""); return; }
-    if (!save_swap_in(sp_, g_slot)) { maplog("save.bin: could not be replaced, the old save is kept%s%s", "", ""); return; }
-    int dead = 0; for (int i = 0; i < MAX_MAPS; i++) if (mstate[i].used) for (int k = 0; k < MAX_ENEMIES; k++) dead += mstate[i].edead[k];
-    { char t[160]; snprintf(t, sizeof t, "save.bin written (%d, %d), %d dead enemies remembered", (int)a, (int)b, dead); maplog("%s%s", t, ""); }
+    if (g_sj_busy) { if (!force) return; save_wait(); }      // the card is still at the last one: the 3 s check comes back to it
+    memcpy(g_sj.ms, mstate, sizeof mstate); g_sj.es = es; g_sj.slot = g_slot;
     memcpy(last_written, mstate, sizeof mstate); last_es = es; have_last = 1;
+    save_job_start(force);
 }
 static void save_load(void) {
     FILE *f = save_open(g_slot); if (!f) { g_intro_new = 1; maplog("save.bin: none found%s%s", "", ""); g_rom_seen = 0; g_gh_beaten = 0; g_shop_unl = 0; g_story = 0; g_moon_seen = 0; { char sq_[96]; slot_file(sq_, sizeof sq_, "story", "txt", g_slot); remove(sq_); slot_file(sq_, sizeof sq_, "storyb", "txt", g_slot); remove(sq_); }      /* (a new hunter starts with no story: an erased hunter's story.txt used to be read back, which opened the travel list's Moonside Lake and Byrgenwerth in a new game) */ amg_dead_set(0); g_amg_rez = 0; { char lq_[96]; slot_file(lq_, sizeof lq_, "ladders", "txt", g_slot); remove(lq_); g_lad_ndone = 0; }      /* (a new hunter starts with every ladder up and every lever unpulled, even if an erased one left its file behind) */ memset(g_istore, 0, sizeof g_istore); for (int i = 0; i < 12; i++) g_wown[i] = i == 3; for (int i = 0; i < 4; i++) g_eq[i] = -1; g_eq_r = 0; g_eq_l = 2; g_start_vials = g_start_bullets = 0; g_gift_taken[0] = g_gift_taken[1] = 0; inv_add("HuntersMarkBold", "HUNTERS MARK", 2, 1); return; }      // hunters_mark_start: one mark in the bag of a new hunter      // starter_kit: a new game has nothing but fists, no vials and no bullets
