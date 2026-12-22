@@ -178,8 +178,9 @@ static const HvyDef HVY[] = {
 };
 #define N_HVY ((int)(sizeof HVY / sizeof *HVY))
 // ---- attire: slot 0 = head (hats), slot 1 = chest (body outfits). Option 0 is the Hunter's own; the rest come from attire.bin (convert_attire.py)
-static int g_att[2] = { 1, 3 }; static int g_att_has[2][10];      // new game: the black hood and the foreign garb
-static const char *ATT_HAT_N[10] = { "HUNTER HAT", "BLACK HOOD", "CROWFEATHER HAT", "DOLL HAT", "GASCOIGNE HAT", "HUNTER CAP", "MERCHANT MASK", "STEEPLED HAT", "RUMPLED HAT", "TOP HAT" };
+static int g_att[2] = { 1, 3 }; static int g_att_has[2][11] = { { [10] = 1 } };      // hat 10: none at all (HAT_NONE)
+           // new game: the black hood and the foreign garb
+static const char *ATT_HAT_N[11] = { "HUNTER HAT", "BLACK HOOD", "CROWFEATHER HAT", "DOLL HAT", "GASCOIGNE HAT", "HUNTER CAP", "MERCHANT MASK", "STEEPLED HAT", "RUMPLED HAT", "TOP HAT", "NO HAT" };
 static float g_store_pt[3]; static int g_store_set, g_store_ld;      // storage_pos.txt: where the storage stands in the Hunter's Workshop (set in game: hold L1 + R1 + O for 2 s where you want it)
 static int store_near_r(float x, float y, float z, float r) {
     if (!g_store_ld) { g_store_ld = 1; FILE *f = fopen("ux0:data/bbpsx/storage_pos.txt", "r"); if (f) { if (fscanf(f, "%f %f %f", &g_store_pt[0], &g_store_pt[1], &g_store_pt[2]) == 3) g_store_set = 1; fclose(f); } }
@@ -209,7 +210,7 @@ static int shop_items(int *ids) {
     for (int k = 0; k < 10; k++) if (att_stocked(1, k)) ids[n++] = 300 + k;
     ids[n++] = -1; return n;
 }
-static const char *ATT_HAT_A[10] = { "HAT", "HOOD", "CROW", "DOLL", "GAS", "CAP", "MASK", "STEP", "RUMP", "TOP" };
+static const char *ATT_HAT_A[11] = { "HAT", "HOOD", "CROW", "DOLL", "GAS", "CAP", "MASK", "STEP", "RUMP", "TOP", "-" };
 static const char *ATT_BODY_N[8] = { "HUNTER GARB", "CROWFEATHER GARB", "DOLL ATTIRE", "FOREIGN GARB", "GASCOIGNE GARB", "HENRYK GARB", "UNADORNED", "YHARNAM CLOTHES" };
 static const char *ATT_BODY_A[8] = { "GARB", "CROW", "DOLL", "FORN", "GAS", "HENR", "BARE", "YHAR" };
 // ---- att_pickup: a hat / garb picked up in the world is an article of attire you can wear, not a bag item

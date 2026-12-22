@@ -2,7 +2,7 @@
 static float fall_weight(void) {      // fall_weight: the hidden equip load: 0.7 with nothing carried up to 1.0 fully loaded; every weapon you own counts (equipped or not), plus the hat and garb you wear
     static const float WW[NWPN] = { 6, 9, 7, 0, 4, 2, 6, 8, 7, 3, 4, 11, 0, 0, 7, 9, 0 };
     float w = 0.0f; for (int i = 0; i < NWPN; i++) if (g_wown[i]) w += WW[i];
-    if (g_att[0] > 0) w += 2.0f; if (g_att[1] > 0) w += 6.0f;
+    if (g_att[0] > 0 && g_att[0] != HAT_NONE) w += 2.0f; if (g_att[1] > 0) w += 6.0f;
     float load = w / 45.0f; if (load > 1.0f) load = 1.0f;
     return 0.7f + 0.3f * load;
 }

@@ -81,6 +81,7 @@ Order matters where noted. Each script prints what it did and complains when an 
 | `hunter.bin` (the player) | `make_hunter.sh` (reconstructed from the finished file; weapon/pistol offsets may need tuning, see the script) | - |
 | `weapons.bin` | `make_weapons.sh` (and `make_eileen.sh` shares its tuning) | hunter.bin |
 | `attire.bin` | `make_attire.sh` | hunter.bin |
+| `looks.bin` | `convert_looks.py` | the PC game's cooked Hunter files (see the script). Put it in `src/sce_sys/` to have it packed in the VPK. Without it the character creator only offers name, origin and body type |
 | `hunter_anims.bin` | `make_hanims.sh`, then `make_jumpanims.sh`, `make_fistanims.sh`, `make_axeanims.sh`, `make_bomanims.sh` | hunter.bin. Each script rebuilds the whole file from the weapon/animation folders it lists, so run them in that order and finish with the last one: its header says which folders it keeps. Check the file afterwards with a quick in-game test of each weapon |
 | `hunter_anims2.bin` | `make_heavyanims.sh` | hunter.bin |
 | `hunter_anims3.bin` | `make_wlgrab.sh` | hunter.bin |

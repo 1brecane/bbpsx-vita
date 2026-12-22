@@ -13,8 +13,8 @@ static void ob_record(const float *pv, float x, float y, float z, float face) {
 static int g_in_chair = 0;      // gi_intro: drawing the wheelchair (the camera rig's own mesh is skipped)
 static void draw_hunter_ps1(const PS1Shader *sh, const float *pv, float x, float y, float z, float face) {
     if (g_ob_rec && !g_vel_on) ob_record(pv, x, y, z, face);
-    float c = cosf(face), s = sinf(face), my_ = (CUR == &HUNT && g_lefty) ? -1.0f : 1.0f;      // left_hand: the model's side axis is flipped
-    float model[16] = { c, s, 0, 0,  -s * my_, c * my_, 0, 0,  0, 0, 1, 0,  x, y, z, 1 };
+    float c = cosf(face), s = sinf(face), my_ = (CUR == &HUNT && g_lefty) ? -1.0f : 1.0f, wd_ = hunter_width();      // left_hand: the model's side axis is flipped
+    float model[16] = { c * wd_, s * wd_, 0, 0,  -s * my_ * wd_, c * my_ * wd_, 0, 0,  0, 0, 1, 0,  x, y, z, 1 };
     float wvp[16];
     mat_mul(wvp, pv, model);
     glUniformMatrix4fv(sh->wvp, 1, GL_FALSE, wvp);
@@ -24,7 +24,7 @@ static void draw_hunter_ps1(const PS1Shader *sh, const float *pv, float x, float
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 20, H.skinned);
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 20, (const char *)H.skinned + 12);
-    if (g_vel_on) { float cp_ = cosf(g_vel_pp[3]), sp_ = sinf(g_vel_pp[3]); float mp_[16] = { cp_, sp_, 0, 0,  -sp_ * my_, cp_ * my_, 0, 0,  0, 0, 1, 0,  g_vel_pp[0], g_vel_pp[1], g_vel_pp[2], 1 }; float wp_[16]; mat_mul(wp_, pv, mp_); glUniformMatrix4fv(g_vel_wvpP, 1, GL_FALSE, wp_); glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 20, g_vel_prev); }
+    if (g_vel_on) { float cp_ = cosf(g_vel_pp[3]), sp_ = sinf(g_vel_pp[3]); float mp_[16] = { cp_ * wd_, sp_ * wd_, 0, 0,  -sp_ * my_ * wd_, cp_ * my_ * wd_, 0, 0,  0, 0, 1, 0,  g_vel_pp[0], g_vel_pp[1], g_vel_pp[2], 1 }; float wp_[16]; mat_mul(wp_, pv, mp_); glUniformMatrix4fv(g_vel_wvpP, 1, GL_FALSE, wp_); glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 20, g_vel_prev); }
     for (uint32_t i = 0; i < H.nS; i++) {
         if (g_in_chair && H.sec[i].flag == 0) continue;
         if (H.sec[i].flag == 99 || (H.sec[i].flag == 3 && !H.show_alt)) continue;      // note_open: a messenger's open note
@@ -33,6 +33,7 @@ static void draw_hunter_ps1(const PS1Shader *sh, const float *pv, float x, float
         if (H.hide_w && (int)i >= H.wsec_lo && (int)i <= H.wsec_i) continue;
         if (i == 0 && CUR == &HUNT && g_att[1] > 0 && g_att_has[1][g_att[1]]) continue;
         if (i == 5 && CUR == &HUNT && g_att[0] > 0 && g_att_has[0][g_att[0]]) continue;
+        if (look_hides((int)i)) continue;
         const uint16_t *src = H.idx + H.sec[i].start; int scnt = (int)H.sec[i].count;
         if (CUR == &HUNT && (g_att[0] == 1 || g_att[0] == 2 || g_att[0] == 3) && g_att_has[0][g_att[0]] && (i == 1 || i == 3 || i == 4)) { src = hood_idx((int)i, &scnt); if (scnt <= 0) continue; }      // hooded hats: only the skull and hair are dropped
         if (H.sec[i].flag >= 16 && !wsec_vis(H.sec[i].flag - 16)) continue;
@@ -45,8 +46,8 @@ static void draw_hunter_ps1(const PS1Shader *sh, const float *pv, float x, float
 static void draw_hunter_ps1_part(const PS1Shader *sh, const float *pv, float x, float y, float z, float face, float keep) {
     if (keep >= 0.999f) { draw_hunter_ps1(sh, pv, x, y, z, face); return; }
     if (keep <= 0.001f) return;
-    float c = cosf(face), s = sinf(face), my_ = (CUR == &HUNT && g_lefty) ? -1.0f : 1.0f;
-    float model[16] = { c, s, 0, 0,  -s * my_, c * my_, 0, 0,  0, 0, 1, 0,  x, y, z, 1 }, wvp[16];
+    float c = cosf(face), s = sinf(face), my_ = (CUR == &HUNT && g_lefty) ? -1.0f : 1.0f, wd_ = hunter_width();
+    float model[16] = { c * wd_, s * wd_, 0, 0,  -s * my_ * wd_, c * my_ * wd_, 0, 0,  0, 0, 1, 0,  x, y, z, 1 }, wvp[16];
     mat_mul(wvp, pv, model);
     glUniformMatrix4fv(sh->wvp, 1, GL_FALSE, wvp); glUniform2f(sh->uvOffset, 0.0f, 0.0f); glUniform1f(sh->affineAmt, 0.0f);
     glBindBuffer(GL_ARRAY_BUFFER, 0); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
@@ -59,6 +60,7 @@ static void draw_hunter_ps1_part(const PS1Shader *sh, const float *pv, float x, 
         if (H.hide_w && (int)i >= H.wsec_lo && (int)i <= H.wsec_i) continue;
         if (i == 0 && CUR == &HUNT && g_att[1] > 0 && g_att_has[1][g_att[1]]) continue;
         if (i == 5 && CUR == &HUNT && g_att[0] > 0 && g_att_has[0][g_att[0]]) continue;
+        if (look_hides((int)i)) continue;
         const uint16_t *src = H.idx + H.sec[i].start; int scnt = (int)H.sec[i].count;
         if (CUR == &HUNT && (g_att[0] == 1 || g_att[0] == 2 || g_att[0] == 3) && g_att_has[0][g_att[0]] && (i == 1 || i == 3 || i == 4)) { src = hood_idx((int)i, &scnt); if (scnt <= 0) continue; }      // hooded hats: only the skull and hair are dropped
         if (H.sec[i].flag >= 16 && !wsec_vis(H.sec[i].flag - 16)) continue;
@@ -75,8 +77,8 @@ static void draw_hunter_ps1_part(const PS1Shader *sh, const float *pv, float x, 
 
 // Same for the plain fixed-function renderer (fallback). Expects the view matrix to be loaded.
 static void draw_hunter_ffp(float x, float y, float z, float face) {
-    float c = cosf(face), s = sinf(face), my_ = (CUR == &HUNT && g_lefty) ? -1.0f : 1.0f;
-    float model[16] = { c, s, 0, 0,  -s * my_, c * my_, 0, 0,  0, 0, 1, 0,  x, y, z, 1 };
+    float c = cosf(face), s = sinf(face), my_ = (CUR == &HUNT && g_lefty) ? -1.0f : 1.0f, wd_ = hunter_width();
+    float model[16] = { c * wd_, s * wd_, 0, 0,  -s * my_ * wd_, c * my_ * wd_, 0, 0,  0, 0, 1, 0,  x, y, z, 1 };
     glPushMatrix();
     glMultMatrixf(model);
     glEnable(GL_TEXTURE_2D);
@@ -92,6 +94,7 @@ static void draw_hunter_ffp(float x, float y, float z, float face) {
         if (H.hide_w && (int)i >= H.wsec_lo && (int)i <= H.wsec_i) continue;
         if (i == 0 && CUR == &HUNT && g_att[1] > 0 && g_att_has[1][g_att[1]]) continue;
         if (i == 5 && CUR == &HUNT && g_att[0] > 0 && g_att_has[0][g_att[0]]) continue;
+        if (look_hides((int)i)) continue;
         const uint16_t *src = H.idx + H.sec[i].start; int scnt = (int)H.sec[i].count;
         if (CUR == &HUNT && (g_att[0] == 1 || g_att[0] == 2 || g_att[0] == 3) && g_att_has[0][g_att[0]] && (i == 1 || i == 3 || i == 4)) { src = hood_idx((int)i, &scnt); if (scnt <= 0) continue; }      // hooded hats: only the skull and hair are dropped
         if (H.sec[i].flag >= 16 && !wsec_vis(H.sec[i].flag - 16)) continue;

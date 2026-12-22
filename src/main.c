@@ -48,6 +48,7 @@
 #include "actors/hunter_model.c"
 #include "actors/hunter_weapons.c"
 #include "actors/hunter_attire.c"
+#include "actors/hunter_look.c"
 #include "actors/hunter_anim.c"
 #include "actors/hunter_skin.c"
 #include "ui/hud_base.c"
@@ -114,6 +115,7 @@
 #include "world/loaders.c"
 #include "render/post.c"
 #include "cutscenes/opening.c"
+#include "ui/creator.c"
 #include "actors/messenger_gear.c"
 
 int main(void) {
@@ -142,6 +144,7 @@ int main(void) {
         while (fgets(ln_, sizeof ln_, gk_)) { ln_[strcspn(ln_, "\r\n")] = 0; if (!ln_[0]) continue; char *bar_ = strchr(ln_, '|'); char lab_[48]; if (bar_) { *bar_ = 0; snprintf(lab_, sizeof lab_, "%s", bar_ + 1); } else { size_t j_ = 0; for (const char *c_ = ln_; *c_ && j_ < sizeof lab_ - 2; c_++) { if (j_ && *c_ >= 'A' && *c_ <= 'Z' && lab_[j_ - 1] != ' ') lab_[j_++] = ' '; lab_[j_++] = (*c_ >= 'a' && *c_ <= 'z') ? *c_ - 32 : *c_; } lab_[j_] = 0; }
             inv_add(ln_, lab_, 3, 1); got_++; maplog("givekey: added %s%s", ln_, ""); }
         fclose(gk_); if (got_) remove("ux0:data/bbpsx/givekey.txt"); } }
+    look_read(g_slot, &g_look);
     lastpos_load();      // lastpos: start in the map you left off in (the position is restored once the Hunter exists)
     if (!g_hd_done && !g_lamp_set && file_exists_("ux0:data/bbpsx/level_ic_firstfloorsickroom.bin")) { snprintf(start_map, sizeof start_map, "ic_firstfloorsickroom"); g_lp_set = 0; }      // new_game_start: a new game begins in the clinic's first floor sickroom
     int ok = 0;
@@ -158,7 +161,9 @@ int main(void) {
     }
     int hunter_ok = load_hunter("ux0:data/bbpsx/hunter.bin") || load_hunter("app0:hunter.bin");
     if (hunter_ok) { int nc = hunter_add_anims("ux0:data/bbpsx/hunter_cine.bin"); g_hd_anim = -1; for (uint32_t q_ = 0; q_ < H.nA; q_++) if (!strncmp(H.anim[q_].name, "HunterCutscene_HuntersDreamIntro", 31)) g_hd_anim = (int)q_; { char t[80]; snprintf(t, sizeof t, "hd_intro: %d cinematic anims, hd anim %d", nc, g_hd_anim); maplog("%s%s", t, ""); } }      // hd_intro
-    if (hunter_ok) { int nw = hunter_add_weapons("ux0:data/bbpsx/weapons.bin"); if (!nw) nw = hunter_add_weapons("app0:weapons.bin"); { char t[60]; snprintf(t, sizeof t, "%d weapon models added (weapons.bin)", nw); maplog("%s%s", t, ""); } { int nt = hunter_add_attire("ux0:data/bbpsx/attire.bin"); if (!nt) nt = hunter_add_attire("app0:attire.bin"); if (nt) { char t[60]; snprintf(t, sizeof t, "%d attire pieces added (attire.bin)", nt); maplog("%s%s", t, ""); } } { int na = hunter_add_anims("ux0:data/bbpsx/hunter_anims.bin"); if (!na) na = hunter_add_anims("app0:hunter_anims.bin"); if (na) { char t[60]; snprintf(t, sizeof t, "%d extra Hunter animations added (hunter_anims.bin)", na); maplog("%s%s", t, ""); } { int n3 = hunter_add_anims("ux0:data/bbpsx/hunter_anims3.bin"); if (!n3) n3 = hunter_add_anims("app0:hunter_anims3.bin"); { char t[60]; snprintf(t, sizeof t, "%d WL grab anims (hunter_anims3.bin)", n3); maplog("%s%s", t, ""); } } { int n2 = hunter_add_anims("ux0:data/bbpsx/hunter_anims2.bin"); if (!n2) n2 = hunter_add_anims("app0:hunter_anims2.bin"); if (n2) { char t[60]; snprintf(t, sizeof t, "%d heavy / charged Hunter animations added (hunter_anims2.bin)", n2); maplog("%s%s", t, ""); } } hunter_layers_load("ux0:data/bbpsx/hunter_layers.txt"); if (!g_lay_ok) hunter_layers_load("app0:hunter_layers.txt"); maplog(g_lay_ok ? "legs / upper body layers loaded%s%s" : "no hunter_layers.txt: charging / gripping stops him%s", "", ""); } }
+    if (hunter_ok) { int nw = hunter_add_weapons("ux0:data/bbpsx/weapons.bin"); if (!nw) nw = hunter_add_weapons("app0:weapons.bin"); { char t[60]; snprintf(t, sizeof t, "%d weapon models added (weapons.bin)", nw); maplog("%s%s", t, ""); } { int nt = hunter_add_attire("ux0:data/bbpsx/attire.bin"); if (!nt) nt = hunter_add_attire("app0:attire.bin"); if (nt) { char t[60]; snprintf(t, sizeof t, "%d attire pieces added (attire.bin)", nt); maplog("%s%s", t, ""); } }
+        { int nk = hunter_add_looks("ux0:data/bbpsx/looks.bin"); if (!nk) nk = hunter_add_looks("app0:looks.bin"); char t[60]; snprintf(t, sizeof t, "%d head and hair parts added (looks.bin)", nk); maplog("%s%s", t, ""); }
+        { int na = hunter_add_anims("ux0:data/bbpsx/hunter_anims.bin"); if (!na) na = hunter_add_anims("app0:hunter_anims.bin"); if (na) { char t[60]; snprintf(t, sizeof t, "%d extra Hunter animations added (hunter_anims.bin)", na); maplog("%s%s", t, ""); } { int n3 = hunter_add_anims("ux0:data/bbpsx/hunter_anims3.bin"); if (!n3) n3 = hunter_add_anims("app0:hunter_anims3.bin"); { char t[60]; snprintf(t, sizeof t, "%d WL grab anims (hunter_anims3.bin)", n3); maplog("%s%s", t, ""); } } { int n2 = hunter_add_anims("ux0:data/bbpsx/hunter_anims2.bin"); if (!n2) n2 = hunter_add_anims("app0:hunter_anims2.bin"); if (n2) { char t[60]; snprintf(t, sizeof t, "%d heavy / charged Hunter animations added (hunter_anims2.bin)", n2); maplog("%s%s", t, ""); } } hunter_layers_load("ux0:data/bbpsx/hunter_layers.txt"); if (!g_lay_ok) hunter_layers_load("app0:hunter_layers.txt"); maplog(g_lay_ok ? "legs / upper body layers loaded%s%s" : "no hunter_layers.txt: charging / gripping stops him%s", "", ""); } }
     ui_ok = ui_ok || load_ui("ux0:data/bbpsx/ui.bin") || load_ui("app0:ui.bin"); load_icons("ux0:data/bbpsx/itemicons.bin") || load_icons("app0:itemicons.bin"); load_icons("ux0:data/bbpsx/papericons.bin") || load_icons("app0:papericons.bin"); load_icons("ux0:data/bbpsx/menuart.bin") || load_icons("app0:menuart.bin");      // menu_art: slot frame + the three menu tab pictures      // item_icons
     {   // enemy models: 0 = Yharnamite (enemy.bin), 1 = rat (rat.bin), 2 = carrion crow (crow.bin); each loaded once, then copied per enemy
         static const char *files[3] = { "enemy.bin", "rat.bin", "crow.bin" };
@@ -369,6 +374,7 @@ int main(void) {
     int fails = 0;
     float tsec = 0.0f;
     snd_init();                                                      // sound starts once everything is loaded
+    if (hunter_ok && use_ps1 && !g_ngp_go && (g_intro_new || g_look_edit)) { creator_run(&ps1, g_intro_new); if (g_intro_new) { hp = HP_MAX; stam = STAM_MAX; } }
     if ((g_intro_new || file_exists_("ux0:data/bbpsx/intro_test.txt")) && !g_ngp_go) { intro_play(projM, &ps1, use_ps1); }      // gi_intro: a new hunter
     uint64_t last = sceKernelGetProcessTimeWide();
 

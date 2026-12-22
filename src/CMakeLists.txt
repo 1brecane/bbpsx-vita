@@ -34,6 +34,10 @@ foreach(f icon0.png pic0.png livearea/contents/bg.png livearea/contents/startup.
     list(APPEND ART FILE "${CMAKE_CURRENT_SOURCE_DIR}/sce_sys/${f}" "sce_sys/${f}")
   endif()
 endforeach()
+# the character creator's heads and hair (tools/convert_looks.py), if made: it can also be put in ux0:data/bbpsx/
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/sce_sys/looks.bin")
+  list(APPEND ART FILE "${CMAKE_CURRENT_SOURCE_DIR}/sce_sys/looks.bin" "looks.bin")
+endif()
 vita_create_vpk(bbpsx_hello.vpk ${VITA_TITLEID} bbpsx_hello.self
   VERSION ${VITA_VERSION} NAME ${VITA_APP_NAME}
   ${ART}

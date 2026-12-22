@@ -12,6 +12,7 @@ static void mn_slot(float sx, float sy, float S, int sel) {
         hud_rect(X - b, Y, b, Z, 0.95f, 0.8f, 0.4f, 1); hud_rect(X + Z, Y, b, Z, 0.95f, 0.8f, 0.4f, 1); }
 }
 static void mn_tc(const char *src, char *dst, int cap) {      // menu_style: ALL CAPS menu text -> the title menu's Capitalised words; lone X / O / L1 / R1 become button icons
+    if (*src == '\1') { snprintf(dst, (size_t)cap, "%s", src + 1); return; }      // already written the way it should look (a hunter's name)
     { const char *t = tr(src); if (t != src) { snprintf(dst, (size_t)cap, "%s", t); return; } }      // a translation is already written the way it should look
     int o = 0, inb = 0; const char *p = src;
     while (*p && o < cap - 8) {
@@ -192,7 +193,7 @@ static void inv_draw_items(int vials, int bullets) {
 }
 static void inv_draw_status(void) {
     float W = RES_W / hud_k, Hh = RES_H / hud_k; float px = W * 0.085f, py = Hh * 0.13f, gw = 6 * 96.0f - 12.0f;
-    mn_frame(px, py, gw, W, Hh, "STATUS");
+    char who_[24]; snprintf(who_, sizeof who_, "\1%s", g_look.name); mn_frame(px, py, gw, W, Hh, g_look.name[0] ? who_ : "STATUS");
     for (int i = 0; i < 7; i++) {
         float y = py + 84.0f + i * 62.0f;
         glDisable(GL_TEXTURE_2D); hud_rect((px - 10) * hud_k, (y + 46) * hud_k, (gw + 20) * hud_k, 1.0f * hud_k, 0.5f, 0.44f, 0.3f, 0.6f);

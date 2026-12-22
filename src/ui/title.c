@@ -149,10 +149,10 @@ static int title_run(void) {      // returns 1 for new game plus (g_slot is the 
     g_spl_on = 0; title_load();
     char lab[8][48]; const char *items[8]; int act[8]; int n = 0;
     SceCtrlData pad; sceCtrlPeekBufferPositive(0, &pad, 1); unsigned prev = 0xffffffffu; uint64_t t0 = sceKernelGetProcessTimeWide();
-    int level = 0, sel = g_slot, cs = 0, conf = 0; float stk_t = 0.0f; int res = 0; char note[64] = ""; int have[3], lv[3], cy[3];
+    int level = 0, sel = g_slot, cs = 0, conf = 0; float stk_t = 0.0f; int res = 0; char note[64] = ""; int have[3], lv[3], cy[3]; Look lk[3];
     int rf = 0;      // title_fps: the three save files were opened and read every frame; now only when something may have changed
     for (;;) {
-        if (rf-- <= 0) { for (int k = 0; k < 3; k++) have[k] = slot_info(k, &lv[k], &cy[k]); rf = 90; }
+        if (rf-- <= 0) { for (int k = 0; k < 3; k++) { have[k] = slot_info(k, &lv[k], &cy[k]); look_read(k, &lk[k]); } rf = 90; }
         n = 0;
         int anyhave = have[0] || have[1] || have[2];
         if (level == 2 && !anyhave) { level = 0; sel = 0; }
@@ -160,9 +160,10 @@ static int title_run(void) {      // returns 1 for new game plus (g_slot is the 
             if (anyhave) { items[n] = "LOAD GAME"; act[n++] = 10; items[n] = "NEW GAME"; act[n++] = 11; } else { items[n] = "NEW GAME"; act[n++] = 11; }
             items[n] = "CONTROLS"; act[n++] = 12; items[n] = "CREDITS"; act[n++] = 8; items[n] = "QUIT"; act[n++] = 9;
         } else if (level == 2 || level == 3) {
-            for (int k = 0; k < 3; k++) { if (have[k]) snprintf(lab[n], sizeof lab[n], "HUNTER %d   LEVEL %d%s", k + 1, lv[k], cy[k] > 1 ? "  NG+" : ""); else snprintf(lab[n], sizeof lab[n], "HUNTER %d   EMPTY", k + 1); items[n] = lab[n]; act[n++] = k; }
+            for (int k = 0; k < 3; k++) { if (have[k] && lk[k].name[0]) { char l_[24]; snprintf(l_, sizeof l_, "LEVEL %d", lv[k]); char t_[32]; mn_tc(l_, t_, sizeof t_); snprintf(lab[n], sizeof lab[n], "\1%s   %s%s", lk[k].name, t_, cy[k] > 1 ? "  NG+" : ""); }
+                else if (have[k]) snprintf(lab[n], sizeof lab[n], "HUNTER %d   LEVEL %d%s", k + 1, lv[k], cy[k] > 1 ? "  NG+" : ""); else snprintf(lab[n], sizeof lab[n], "HUNTER %d   EMPTY", k + 1); items[n] = lab[n]; act[n++] = k; }
             items[n] = "BACK"; act[n++] = 7;
-        } else if (have[cs]) { items[n] = "CONTINUE"; act[n++] = 0; if (g_si_boss[cs] < 5) snprintf(lab[n], sizeof lab[n], "NEW GAME PLUS  %d OF 5 BOSSES", g_si_boss[cs]); else snprintf(lab[n], sizeof lab[n], "NEW GAME PLUS"); items[n] = lab[n]; act[n++] = 1; items[n] = "DELETE THIS HUNTER"; act[n++] = 2; items[n] = "BACK"; act[n++] = 3; }
+        } else if (have[cs]) { items[n] = "CONTINUE"; act[n++] = 0; if (g_si_boss[cs] < 5) snprintf(lab[n], sizeof lab[n], "NEW GAME PLUS  %d OF 5 BOSSES", g_si_boss[cs]); else snprintf(lab[n], sizeof lab[n], "NEW GAME PLUS"); items[n] = lab[n]; act[n++] = 1; items[n] = "CHANGE APPEARANCE"; act[n++] = 4; items[n] = "DELETE THIS HUNTER"; act[n++] = 2; items[n] = "BACK"; act[n++] = 3; }
         else { items[n] = "BEGIN A NEW HUNTER"; act[n++] = 0; items[n] = "BACK"; act[n++] = 3; }
         if (sel >= n) sel = n - 1;
         sceCtrlPeekBufferPositive(0, &pad, 1); unsigned p = pad.buttons & ~prev; prev = pad.buttons;
@@ -188,17 +189,17 @@ static int title_run(void) {      // returns 1 for new game plus (g_slot is the 
                 if (a == 7) { level = 0; sel = 0; conf = 0; note[0] = 0; }
                 else if (level == 2) { cs = a; level = 1; sel = 0; conf = 0; note[0] = 0; }
                 else if (!conf) { conf = 1; snprintf(note, sizeof note, "THIS ERASES HUNTER %d  PRESS X AGAIN", a + 1); }
-                else { char fp_[96]; save_delete(a); slot_file(fp_, sizeof fp_, "lastpos", "txt", a); remove(fp_); slot_file(fp_, sizeof fp_, "ladders", "txt", a); remove(fp_); slot_file(fp_, sizeof fp_, "story", "txt", a); remove(fp_); slot_file(fp_, sizeof fp_, "storyb", "txt", a); remove(fp_);
+                else { char fp_[96]; save_delete(a); look_delete(a); slot_file(fp_, sizeof fp_, "lastpos", "txt", a); remove(fp_); slot_file(fp_, sizeof fp_, "ladders", "txt", a); remove(fp_); slot_file(fp_, sizeof fp_, "story", "txt", a); remove(fp_); slot_file(fp_, sizeof fp_, "storyb", "txt", a); remove(fp_);
                     g_slot = a; { FILE *sf_ = fopen("ux0:data/bbpsx/slot.txt", "w"); if (sf_) { fprintf(sf_, "%d\n", g_slot); fclose(sf_); } } res = 0; break; }
             }
             else if (a == 3) { level = 2; sel = cs; conf = 0; note[0] = 0; }
             else if (a == 1 && g_si_boss[cs] < 5) { snprintf(note, sizeof note, "DEFEAT ALL FIVE BOSSES FIRST"); }
-            else if (a == 0 || a == 1) {
+            else if (a == 0 || a == 1 || a == 4) {
                 if (a == 1 && !conf) { conf = 1; snprintf(note, sizeof note, "PRESS X AGAIN TO BEGIN NEW GAME PLUS"); }
-                else { g_slot = cs; { FILE *sf_ = fopen("ux0:data/bbpsx/slot.txt", "w"); if (sf_) { fprintf(sf_, "%d\n", g_slot); fclose(sf_); } } res = a == 1; break; }
+                else { g_slot = cs; { FILE *sf_ = fopen("ux0:data/bbpsx/slot.txt", "w"); if (sf_) { fprintf(sf_, "%d\n", g_slot); fclose(sf_); } } res = a == 1; g_look_edit = a == 4; break; }
             } else if (a == 2) {
                 if (!conf) { conf = 1; snprintf(note, sizeof note, "THIS ERASES THE HUNTER  PRESS X AGAIN"); }
-                else { char fp_[96]; save_delete(cs); slot_file(fp_, sizeof fp_, "lastpos", "txt", cs); remove(fp_); slot_file(fp_, sizeof fp_, "ladders", "txt", cs); remove(fp_); slot_file(fp_, sizeof fp_, "story", "txt", cs); remove(fp_); slot_file(fp_, sizeof fp_, "storyb", "txt", cs); remove(fp_); level = 2; sel = cs; conf = 0; snprintf(note, sizeof note, "HUNTER %d ERASED", cs + 1); }
+                else { char fp_[96]; save_delete(cs); look_delete(cs); slot_file(fp_, sizeof fp_, "lastpos", "txt", cs); remove(fp_); slot_file(fp_, sizeof fp_, "ladders", "txt", cs); remove(fp_); slot_file(fp_, sizeof fp_, "story", "txt", cs); remove(fp_); slot_file(fp_, sizeof fp_, "storyb", "txt", cs); remove(fp_); level = 2; sel = cs; conf = 0; snprintf(note, sizeof note, "HUNTER %d ERASED", cs + 1); }
             }
         }
         title_draw(items, n, sel, fade, note); vglSwapBuffers(GL_FALSE);

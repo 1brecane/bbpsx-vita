@@ -13,11 +13,13 @@ static int g_ml_t_have;      /* moonlight_sword: weapons.bin carries the second 
 static int g_axe2h = 0;           // the Hunter's Axe is held in both hands (the left-hand weapon is put away)
 static uint32_t g_ax_v0, g_ax_nv; static float *g_ax_rest0, g_ax_axis[3], g_ax_cur = 0.0f, g_ax_k = 1.0f, g_ax_off = 0.0f; static int g_ax_ready = 0;
 static int g_hide_wpn;      // ladder_hide: set while he climbs: both hands are busy, so the weapons are put away
+static int look_part_vis(int part);      // (hunter_look.c)
 static int wsec_vis(int w) {      // is the weapon (or attire piece) with this id drawn right now?
     if (CUR != &HUNT) return (w == 4 || w == 6) && CUR->show_pistol;      // eil_bom: Eileen's Blades of Mercy are drawn while she fights (npc_buss: and Henryk's blunderbuss, the Hunter's own mesh, in his left hand)
     if (w == 13) return !g_hide_wpn && wpn_r() == 11 && g_toni_t > 0.0f;      // toni_fx: the Tonitrus' lightning cards
     if (g_hide_wpn && w < 20) return 0;
     if (g_axe2h && w != 1 && w < 20 && w == wpn_l()) return 0;       // two-handed axe: the other hand is empty
+    if (w >= 60) return look_part_vis(w - 60);                       // a head or hair style from looks.bin
     if (w >= 40) return g_att[0] == w - 40;                          // a hat from attire.bin
     if (w >= 20) return g_att[1] == w - 20;                          // a body outfit from attire.bin
     if (w == 12) return wpn_r() == 10 && g_cane_open;                // the threaded cane's open (whip) form

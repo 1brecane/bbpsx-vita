@@ -172,7 +172,7 @@ static void save_load(void) {
         if (file_exists_("ux0:data/bbpsx/allweapons.txt")) for (int i = 0; i < NWPN; i++) if (i != 12 && i != 13 && i != 16) g_wown[i] = 1;      // weapon_shop: testing switch
         if (nr >= offsetof(EchoSave, eil_state) + sizeof(int)) g_eil_state = es.eil_state >= 0 && es.eil_state <= 3 ? es.eil_state : 0;
         if (nr >= offsetof(EchoSave, eq_set) + sizeof(int) && es.eq_set) { for (int i = 0; i < 4; i++) g_eq[i] = es.eq[i] >= -1 && es.eq[i] < NWPN && (es.eq[i] < 0 || WPN[es.eq[i]].hand == (i >= 2)) && es.eq[i] != 3 ? es.eq[i] : -1; g_eq_r = es.eq_r == 1 ? 1 : 0; g_eq_l = es.eq_l == 3 ? 3 : 2; wpn_fix_active(); }
-        if (nr >= offsetof(EchoSave, att_set) + sizeof(int) && es.att_set) { g_att[0] = es.att[0] >= 0 && es.att[0] < 10 ? es.att[0] : 0; g_att[1] = es.att[1] >= 0 && es.att[1] < 8 ? es.att[1] : 0; }
+        if (nr >= offsetof(EchoSave, att_set) + sizeof(int) && es.att_set) { g_att[0] = es.att[0] >= 0 && es.att[0] <= HAT_NONE ? es.att[0] : 0; g_att[1] = es.att[1] >= 0 && es.att[1] < 8 ? es.att[1] : 0; }
         if (nr >= offsetof(EchoSave, quick) + sizeof es.quick + sizeof(int)) { memcpy(g_quick, es.quick, sizeof g_quick); for (int i = 0; i < 6; i++) g_quick[i][23] = 0; g_quick_sel = es.quick_sel >= 0 && es.quick_sel < 6 ? es.quick_sel : 0; g_quick_ready = 1; }
         if (nr >= offsetof(EchoSave, quick)) { memcpy(g_inv, es.inv, sizeof g_inv); for (int i = 0; i < MAX_INV; i++) { g_inv[i].key[23] = 0; g_inv[i].label[27] = 0; } }
         if (nr >= offsetof(EchoSave, gas_dead) && es.lamp_set) { es.lamp_map[39] = 0; snprintf(g_lamp_map, sizeof g_lamp_map, "%s", es.lamp_map); g_lamp_x = es.lx; g_lamp_y = es.ly; g_lamp_z = es.lz; g_lamp_set = 1; }

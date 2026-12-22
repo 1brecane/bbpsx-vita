@@ -72,7 +72,7 @@ static const UiTex *ic_by_text(const char *key, const char *label) {      // the
     return NULL;
 }
 static const char *ICON_WPN[NWPN] = { "T_IconCleaver", "T_IconHunterAxe", "T_IconBloodSpear", NULL, "T_IconBladesOfMercy", "T_IconPistol", "T_IconBlunder", "T_IconDBShotgun", "T_IconFlamesprayer", "T_IconTorch", "T_IconThreadedCane", "T_IconTonitrus", NULL, NULL, "T_IconBurialBlade", "T_IconMoonlight", NULL };
-static const char *ICON_HAT[10] = { "T_IconHatHunter", "T_IconHatBlackHood", "T_IconHatCrowfeather", "T_IconHatDoll", "T_IconHatGas", NULL, "T_IconHatMerchant", "T_IconHatSteepled", "T_IconHatRumpled", "T_IconHatTop" };
+static const char *ICON_HAT[11] = { "T_IconHatHunter", "T_IconHatBlackHood", "T_IconHatCrowfeather", "T_IconHatDoll", "T_IconHatGas", NULL, "T_IconHatMerchant", "T_IconHatSteepled", "T_IconHatRumpled", "T_IconHatTop" };
 static const char *ICON_BODY[8] = { "T_IconAttireHunter", "T_IconAttireCrowfeather", "T_IconAttireDoll", "T_IconAttireForeign", "T_IconAttireGas", "T_IconAttireHenryk", NULL, "T_IconAttireYharnamClothes" };
 static const UiTex *ic_row(const InvRow *r) {      // the icon of an inventory row (kind 0 item / 4 weapon / 5 attire), NULL if it has none
     if (r->kind == 0 && (trans_name(r->key) || trans_name(r->label))) { static const char *TN_[6] = { "T_IconBulletsTrans", "T_IconBulletTrans", "T_IconBulletTransfuser", "T_IconTransfuser", "T_IconBloodBullets", "T_IconBloodBullet" }; for (int q_ = 0; q_ < 6; q_++) { const UiTex *t_ = ic_get(TN_[q_]); if (t_) return t_; } }      /* bt_shown: its own icon, under whichever of these names the pack has */

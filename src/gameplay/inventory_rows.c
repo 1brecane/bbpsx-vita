@@ -5,6 +5,7 @@ static int inv_rows(InvRow *out, int tab, int vials, int bullets, int assign) {
     if (assign >= 20) {                                                   // attire: every piece that was converted (option 0 = the Hunter's own)
         int slot = assign - 20, cnt = slot ? 8 : 10;
         for (int k = 0; k < cnt; k++) if (k == 0 ? g_att_own[slot][0] : (g_att_has[slot][k] && g_att_own[slot][k])) { memset(&out[n], 0, sizeof out[n]); snprintf(out[n].key, 24, "%d", k); snprintf(out[n].label, sizeof out[n].label, "%s", slot ? ATT_BODY_N[k] : ATT_HAT_N[k]); out[n].kind = 5; n++; }
+        if (!slot) { memset(&out[n], 0, sizeof out[n]); snprintf(out[n].key, 24, "10"); snprintf(out[n].label, sizeof out[n].label, "%s", ATT_HAT_N[10]); out[n].kind = 5; n++; }      // bare head
         return n;
     }
     if (assign >= 10) {                                                   // a weapon list for slot assign-10: right hand slots 0 1, left hand slots 2 3
