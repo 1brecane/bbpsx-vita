@@ -52,7 +52,7 @@ static void title_draw(const char **items, int n, int sel, float fade, const cha
     glColor4f(1, 1, 1, 1); glDisable(GL_BLEND); glEnable(GL_DEPTH_TEST); glEnable(GL_FOG); glEnable(GL_ALPHA_TEST);
 }
 static int slot_info(int slot, int *lvl, int *cyc) {      // is there a hunter in this slot; its level and cycle (read straight from the save file)
-    char p[96]; slot_file(p, sizeof p, "save", "bin", slot); FILE *f = fopen(p, "rb"); if (!f) return 0;
+    FILE *f = save_open(slot); if (!f) return 0;
     uint32_t hd[3] = { 0, 0, 0 }; int ok = fread(hd, sizeof hd, 1, f) == 1 && hd[0] == 0x31534242u; *lvl = 1; *cyc = 1;
     if (ok && fseek(f, (long)(sizeof hd + sizeof(MapState) * (size_t)MAX_MAPS), SEEK_SET) == 0) {
         EchoSave es; memset(&es, 0, sizeof es); size_t nr = fread(&es, 1, sizeof es, f);
@@ -188,7 +188,7 @@ static int title_run(void) {      // returns 1 for new game plus (g_slot is the 
                 if (a == 7) { level = 0; sel = 0; conf = 0; note[0] = 0; }
                 else if (level == 2) { cs = a; level = 1; sel = 0; conf = 0; note[0] = 0; }
                 else if (!conf) { conf = 1; snprintf(note, sizeof note, "THIS ERASES HUNTER %d  PRESS X AGAIN", a + 1); }
-                else { char fp_[96]; slot_file(fp_, sizeof fp_, "save", "bin", a); remove(fp_); slot_file(fp_, sizeof fp_, "lastpos", "txt", a); remove(fp_); slot_file(fp_, sizeof fp_, "ladders", "txt", a); remove(fp_); slot_file(fp_, sizeof fp_, "story", "txt", a); remove(fp_); slot_file(fp_, sizeof fp_, "storyb", "txt", a); remove(fp_);
+                else { char fp_[96]; save_delete(a); slot_file(fp_, sizeof fp_, "lastpos", "txt", a); remove(fp_); slot_file(fp_, sizeof fp_, "ladders", "txt", a); remove(fp_); slot_file(fp_, sizeof fp_, "story", "txt", a); remove(fp_); slot_file(fp_, sizeof fp_, "storyb", "txt", a); remove(fp_);
                     g_slot = a; { FILE *sf_ = fopen("ux0:data/bbpsx/slot.txt", "w"); if (sf_) { fprintf(sf_, "%d\n", g_slot); fclose(sf_); } } res = 0; break; }
             }
             else if (a == 3) { level = 2; sel = cs; conf = 0; note[0] = 0; }
@@ -198,7 +198,7 @@ static int title_run(void) {      // returns 1 for new game plus (g_slot is the 
                 else { g_slot = cs; { FILE *sf_ = fopen("ux0:data/bbpsx/slot.txt", "w"); if (sf_) { fprintf(sf_, "%d\n", g_slot); fclose(sf_); } } res = a == 1; break; }
             } else if (a == 2) {
                 if (!conf) { conf = 1; snprintf(note, sizeof note, "THIS ERASES THE HUNTER  PRESS X AGAIN"); }
-                else { char fp_[96]; slot_file(fp_, sizeof fp_, "save", "bin", cs); remove(fp_); slot_file(fp_, sizeof fp_, "lastpos", "txt", cs); remove(fp_); slot_file(fp_, sizeof fp_, "ladders", "txt", cs); remove(fp_); slot_file(fp_, sizeof fp_, "story", "txt", cs); remove(fp_); slot_file(fp_, sizeof fp_, "storyb", "txt", cs); remove(fp_); level = 2; sel = cs; conf = 0; snprintf(note, sizeof note, "HUNTER %d ERASED", cs + 1); }
+                else { char fp_[96]; save_delete(cs); slot_file(fp_, sizeof fp_, "lastpos", "txt", cs); remove(fp_); slot_file(fp_, sizeof fp_, "ladders", "txt", cs); remove(fp_); slot_file(fp_, sizeof fp_, "story", "txt", cs); remove(fp_); slot_file(fp_, sizeof fp_, "storyb", "txt", cs); remove(fp_); level = 2; sel = cs; conf = 0; snprintf(note, sizeof note, "HUNTER %d ERASED", cs + 1); }
             }
         }
         title_draw(items, n, sel, fade, note); vglSwapBuffers(GL_FALSE);

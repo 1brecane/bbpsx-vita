@@ -20,7 +20,7 @@ for m in arena coreytestroom mainmenu ps1intro template test testrooma testroomb
 done
 
 # 3. your saves, position, logs
-rm -f save*.bin slot.txt lastpos*.txt ladders*.txt maplog.txt snd_log.txt splash_log.txt
+rm -f save*.bin save*.tmp save*.bak slot.txt lastpos*.txt ladders*.txt maplog.txt snd_log.txt splash_log.txt
 
 # 4. test / debug switches
 rm -f crackdbg.txt cut_test.txt gascut_test.txt hd_test.txt frenzy_test.txt alllamps.txt no_trails.txt

@@ -27,6 +27,7 @@
 #include <math.h>
 #include <stdint.h>
 #include <stddef.h>
+#include <unistd.h>
 
 // The game is one translation unit: every part below is included here, once, and only here.
 // The order matters: a part can use what the parts above it define. Everything is static.
