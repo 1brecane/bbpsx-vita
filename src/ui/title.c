@@ -44,7 +44,7 @@ static void title_draw(const char **items, int n, int sel, float fade, const cha
         fb_run(tc_, RES_W * 0.5f - tw_ * 0.5f + 1.0f, y + 1.0f, cap_, 0.0f, 0.0f, 0.0f, 0.7f * fade, 1);
         if (on) fb_run(tc_, RES_W * 0.5f - tw_ * 0.5f, y, cap_, 1.0f, 0.97f, 0.86f, fade, 1); else fb_run(tc_, RES_W * 0.5f - tw_ * 0.5f, y, cap_, 0.72f, 0.7f, 0.66f, 0.9f * fade, 1); }
     if (note && note[0]) { const float nc_ = fminf(ts(12.0f), 15.0f); float nw_ = fb_run(note, 0, 0, nc_, 0, 0, 0, 0, 0); fb_run(note, RES_W * 0.5f - nw_ * 0.5f, RES_H - 76.0f, nc_, 0.9f, 0.55f, 0.45f, fade, 1); }
-    { const char *h_ = "{D-PAD UP}{D-PAD DOWN}  Move      {X}  Select      {O}  Back"; const float hc_ = fminf(ts(9.0f), 12.0f); float hw_ = fb_run(h_, 0, 0, hc_, 0, 0, 0, 0, 0); fb_run(h_, RES_W * 0.5f - hw_ * 0.5f, RES_H - 48.0f, hc_, 0.75f, 0.75f, 0.78f, 0.55f * fade, 1); }
+    { const char *h_ = "{D-PAD UP}{D-PAD DOWN}  Move      {X}  Select      {O}  Back"; const float hc_ = fminf(ts(11.0f), 16.0f); float hw_ = fb_run(h_, 0, 0, hc_, 0, 0, 0, 0, 0); fb_run(h_, RES_W * 0.5f - hw_ * 0.5f, RES_H - 48.0f, hc_, 0.75f, 0.75f, 0.78f, 0.55f * fade, 1); }
     { const char *c_ = "Bloodborne PSX is a fan project. Bloodborne is a trademark of Sony Interactive Entertainment.  Rebuilt by Fuxkhead", *v_ = "App ver. 1.09";
       float cw_ = fb_run(c_, 0, 0, 8.0f, 0, 0, 0, 0, 0), vw_ = fb_run(v_, 0, 0, 8.0f, 0, 0, 0, 0, 0);
       fb_run(c_, RES_W * 0.5f - cw_ * 0.5f, RES_H - 24.0f, 8.0f, 0.7f, 0.7f, 0.72f, 0.7f * fade, 1); fb_run(v_, RES_W - 14.0f - vw_, RES_H - 56.0f, 8.0f, 0.7f, 0.7f, 0.72f, 0.6f * fade, 1); } hud_k = hk_;
@@ -83,7 +83,7 @@ static void controls_run(void) {      // controls_screen: the button layout, rea
         for (int i = 0; i < 15; i++) { int col = i / 8, row = i % 8; float x = col ? RES_W * 0.51f : 34.0f, y = RES_H * 0.24f + row * 44.0f; const float cap = 14.0f;
             fb_run(K[i], x, y, cap, 1.0f, 0.93f, 0.72f, 1.0f, 1);
             fb_run(A[i], x, y + 19.0f, fb_fit(A[i], cap * 0.8f, RES_W * 0.46f), 0.82f, 0.8f, 0.74f, 1.0f, 1); }
-        { const char *h_ = "{O}  Back"; float hw = fb_run(h_, 0, 0, 10.0f, 0, 0, 0, 0, 0); fb_run(h_, RES_W * 0.5f - hw * 0.5f, RES_H - 34.0f, 10.0f, 0.78f, 0.76f, 0.7f, 0.8f, 1); }
+        { const char *h_ = "{O}  Back"; float hw = fb_run(h_, 0, 0, 14.0f, 0, 0, 0, 0, 0); fb_run(h_, RES_W * 0.5f - hw * 0.5f, RES_H - 36.0f, 14.0f, 0.78f, 0.76f, 0.7f, 0.8f, 1); }
         hud_k = hk_; glPopMatrix(); glMatrixMode(GL_PROJECTION); glPopMatrix(); glMatrixMode(GL_MODELVIEW);
         glColor4f(1, 1, 1, 1); glDisable(GL_BLEND); glEnable(GL_DEPTH_TEST); glEnable(GL_FOG); glEnable(GL_ALPHA_TEST);
         vglSwapBuffers(GL_FALSE);

@@ -138,6 +138,25 @@ static int cw_raycast(const ColWorld *w, const float *o, const float *d, float m
     return hit;
 }
 
+// Third-person camera: how far to tilt the orbit (radians, + = the camera goes up) so that stairs, ceilings and railings do not push it into the Hunter.
+// tgt: the point it looks at; yaw, pitch: where it looks; dist: the distance wanted; cur: the tilt in use (kept unless another is clearly better). 0 = the normal view is fine.
+#define CAM_GAP 0.3f      // kept between the camera and what is behind it
+static float cam_reach(const ColWorld *w, const float *tgt, float yaw, float pitch, float dist) {      // how far back the camera can go when looking that way
+    float c = cosf(pitch), d[3] = { -c * cosf(yaw), -c * sinf(yaw), -sinf(pitch) }, th;
+    return cw_raycast(w, tgt, d, dist + CAM_GAP, &th) ? (th - CAM_GAP > 0.0f ? th - CAM_GAP : 0.0f) : dist;
+}
+static float cam_tilt(const ColWorld *w, const float *tgt, float yaw, float pitch, float dist, float cur) {
+    static const float OFF[] = { 0.15f, -0.15f, 0.3f, -0.3f, 0.45f, -0.45f, 0.6f, 0.8f };
+    float best = cam_reach(w, tgt, yaw, pitch, dist), pick = 0.0f;
+    if (best >= dist * 0.8f) return 0.0f;
+    for (unsigned i = 0; i < sizeof OFF / sizeof *OFF; i++) {
+        float p = pitch - OFF[i]; if (p < -1.2f || p > 0.6f) continue;
+        float r = cam_reach(w, tgt, yaw, p, dist) - fabsf(OFF[i]) * 1.2f + (fabsf(OFF[i] - cur) < 0.08f ? 0.3f : 0.0f);
+        if (r > best + 0.2f) { best = r; pick = OFF[i]; }
+    }
+    return pick;
+}
+
 // Highest floor-like surface at (x,y) with z <= zmax. Floor-like = |nz| > 0.7
 // (we ignore winding, since the level is rendered double-sided). Returns 1 if found.
 static int cw_floor_exact(const ColWorld *w, float x, float y, float zmax, float *zout) {

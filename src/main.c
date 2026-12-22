@@ -1044,6 +1044,7 @@ int main(void) {
             pitch += (dp - pitch) * (dt * 5.0f > 1.0f ? 1.0f : dt * 5.0f);
         } else {
             yaw   -= rxv * 2.0f * dt;
+            if (lad_i >= 0 && fabsf(rxv) < 0.05f) turn_to(&yaw, lad_face, 3.0f * dt);      // on a ladder the camera moves behind him, away from the wall (the right stick still turns it)
             if (!(g_noy && !(hunter_ok && g_aim))) pitch -= dz(pad.ry) * 1.6f * dt;      /* stick_noy: no camera pitch in standard play */
             if (g_noy && !(hunter_ok && g_aim) && !flying && (fabsf(dz(pad.lx)) + fabsf(dz(pad.ly))) > 0.25f) pitch += (-0.2f - pitch) * (dt * 3.0f > 1.0f ? 1.0f : dt * 3.0f);      /* stick_noy: walking and not locked on / aiming, the camera eases back to its default height */
         }
@@ -2092,14 +2093,19 @@ int main(void) {
                 // --- third-person camera: orbit around his head, pulled in front of walls
                 { float kd_ = dt * 5.0f; if (kd_ > 1.0f) kd_ = 1.0f; g_cam_lag[0] -= g_cam_lag[0] * kd_; g_cam_lag[1] -= g_cam_lag[1] * kd_; if (fabsf(g_cam_lag[0]) > 1.5f) g_cam_lag[0] = g_cam_lag[0] > 0 ? 1.5f : -1.5f; if (fabsf(g_cam_lag[1]) > 1.5f) g_cam_lag[1] = g_cam_lag[1] > 0 ? 1.5f : -1.5f; }
                 float tgt[3] = { pl.x + g_cam_lag[0], pl.y + g_cam_lag[1], pl.z + CAM_HEIGHT };
-                float dir[3] = { -fx, -fy, -fz }, th;
+                if (lad_i >= 0 && lad_ph == 2) tgt[2] += LAD_REACH * smooth01((lad_t / lad_dur - 0.2f) / 0.7f);      // over the top of a ladder and onto it from above the animation moves him by LAD_REACH while pl.z stands still: follow the body
+                else if (lad_i >= 0 && lad_ph == 0 && lad_top) { float k_ = (lad_t - 0.25f) / (lad_dur - 0.25f); tgt[2] -= LAD_REACH * (k_ < 0.0f ? 0.0f : k_ > 1.0f ? 1.0f : k_); }
                 static float az_ = -1.0f; if (az_ < 0.0f) { az_ = 0.38f; FILE *zf_ = fopen("ux0:data/bbpsx/aimzoom.txt", "r"); if (zf_) { float v_; if (fscanf(zf_, "%f", &v_) == 1 && v_ >= 0.15f && v_ <= 1.0f) az_ = v_; fclose(zf_); } }      // aimzoom.txt: free-aim camera distance as a fraction of the normal one (default 0.38)
                 float cd_ = g_aim ? CAM_DIST * az_ : CAM_DIST;      // free_aim: closer, over the right shoulder
                 if (g_aim) { float sh_ = g_lefty ? -0.38f : 0.38f; tgt[0] += (sinf(yaw)) * sh_; tgt[1] += (-cosf(yaw)) * sh_; tgt[2] += 0.1f; }
-                float want_d = cd_;
-                if (cw_raycast(&world, tgt, dir, cd_ + 0.3f, &th)) { want_d = th - 0.3f; if (want_d < 0.4f) want_d = 0.4f; }
+                static float tilt_, tilt_to_;      // cam_tilt: on stairs and under low ceilings the camera goes over or under the obstacle instead of into his back
+                tilt_to_ = g_aim ? 0.0f : cam_tilt(&world, tgt, yaw, pitch, cd_, tilt_to_);
+                tilt_ += (tilt_to_ - tilt_) * (dt * 6.0f > 1.0f ? 1.0f : dt * 6.0f);
+                if (fabsf(tilt_) > 0.001f) { float p_ = pitch - tilt_; fx = cosf(p_) * cosf(yaw); fy = cosf(p_) * sinf(yaw); fz = sinf(p_); }
+                float dir[3] = { -fx, -fy, -fz }, want_d = cam_reach(&world, tgt, yaw, pitch - tilt_, cd_); if (want_d < 0.4f) want_d = 0.4f;
                 if (want_d < cam_dist) cam_dist = want_d;                  // snap in
                 else cam_dist += (want_d - cam_dist) * (dt * 6.0f > 1.0f ? 1.0f : dt * 6.0f);   // ease out
+                g_cam_in = !g_aim && cam_dist < (g_cam_in ? 0.95f : 0.8f);      // no room at all: he is not drawn, rather than seen from the inside
                 ex = tgt[0] + dir[0] * cam_dist; ey = tgt[1] + dir[1] * cam_dist; ez = tgt[2] + dir[2] * cam_dist;
                 g_cam_e[0] = ex; g_cam_e[1] = ey; g_cam_e[2] = ez; g_cam_f[0] = fx; g_cam_f[1] = fy; g_cam_f[2] = fz;
             } else {
@@ -2548,7 +2554,7 @@ int main(void) {
             g_camfx = fx; g_camfy = fy;
             blood_draw(&ps1, pv, fx, fy);
             g_ob_n = 0; g_ob_rec = (g_ob_lvl > 0 && g_lowfb && !g_ob_bad);      /* object_blur: note every character drawn from here to the end of the character pass */
-            if (hunter_ok && !g_mono) { draw_hunter_ps1(&ps1, pv, pl.x, pl.y, pl.z, face); stain_draw_model(&ps1, pv, pl.x, pl.y, pl.z, face, alpha_on ? 0.33f : -1.0f); }      // blood sticks to his model
+            if (hunter_ok && !g_mono && !(g_cam_in && !flying && g_cut_t < 0.0f)) { draw_hunter_ps1(&ps1, pv, pl.x, pl.y, pl.z, face); stain_draw_model(&ps1, pv, pl.x, pl.y, pl.z, face, alpha_on ? 0.33f : -1.0f); }      // blood sticks to his model
             if (g_cfx_t > 0.0f) { g_cfx_t -= g_fire_dt; if (hunter_ok && dead_t < 0.0f && !g_hide_wpn) { float A_[3], B_[3]; char_blade(&HUNT, pl.x, pl.y, pl.z, face, A_, B_);
                 glow_add_w((A_[0] + B_[0]) * 0.5f, (A_[1] + B_[1]) * 0.5f, (A_[2] + B_[2]) * 0.5f, 1.5f, 2);
                 for (int k_ = 0; k_ < 3; k_++) { float u_ = frand(); soul_ember(A_[0] + (B_[0] - A_[0]) * u_, A_[1] + (B_[1] - A_[1]) * u_, A_[2] + (B_[2] - A_[2]) * u_); } } }      // charge_fx

@@ -62,7 +62,7 @@ static void mn_lines(const char *d, float x, float y, float cap, float step, flo
     for (const char *q = sc; *q; y += step * k) { q += fb_line(q, cap * 0.92f * k, maxw, ln, sizeof ln); fb_draw(ln, x, y, cap * 0.92f * k, 0.86f, 0.82f, 0.72f, 1.0f, 1); if (*q == '\n') q++; else while (*q == ' ') q++; }
 }
 static void mn_panel(float dx, float dy, float dw, float dh) { glDisable(GL_TEXTURE_2D); hud_rect(dx * hud_k, dy * hud_k, dw * hud_k, dh * hud_k, 0.0f, 0.0f, 0.0f, 0.45f); }
-static void mn_hint(const char *t, float W, float y) { char b_[256]; mn_tc(t, b_, sizeof b_); float cap = fb_fit(b_, ts(12.0f), W - 60.0f), w = fb_draw(b_, 0, 0, cap, 0, 0, 0, 0, 0); fb_draw(b_, W * 0.5f - w * 0.5f, y - (cap - 12.0f), cap, 0.75f, 0.75f, 0.78f, 0.8f, 1); }      // the buttons, along the bottom
+static void mn_hint(const char *t, float W, float y) { char b_[256]; mn_tc(t, b_, sizeof b_); float cap = fb_fit(b_, ts(17.0f), W - 60.0f), w = fb_draw(b_, 0, 0, cap, 0, 0, 0, 0, 0); fb_draw(b_, W * 0.5f - w * 0.5f, y - (cap - 12.0f) * 0.6f, cap, 0.85f, 0.85f, 0.88f, 0.95f, 1); }      // the buttons, along the bottom
 static void mn_footer(float px, float Hh, const char *t) { mn_hint(t, RES_W / hud_k, Hh - 40.0f); glDisable(GL_TEXTURE_2D); (void)px; }
 
 static float mn_fa(const char *str, float x, float y, float capH, float r, float g, float b, float a, int draw) {      // menu_style: the same call as fa_run, but the text is drawn in the menu serif in Capitalised words

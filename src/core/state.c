@@ -34,6 +34,7 @@ static int g_nohaze = 0;      /* perf_nohaze: no distance haze in the shader on 
 static float g_fog_end = 100.0f;      // fog distance (past it everything is fog colour and is not drawn): per map, see map_tune()
 #define FOG_END g_fog_end
 #define CAM_DIST 3.0f        /* third-person camera distance (m) */
+static int g_cam_in;      /* the camera is inside the Hunter (his back to a wall) */
 #define CAM_HEIGHT 1.5f      /* camera target height above the Hunter's feet */
 #define TURN_SPEED 12.0f     /* how fast the Hunter turns to face his movement (rad/s) */
 #define WALK_SPEED   1.8f    /* m/s: stick tilted gently */
