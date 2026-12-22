@@ -239,6 +239,7 @@ int main(void) {
     { float d_; FILE *df_ = fopen("ux0:data/bbpsx/dark.txt", "r"); if (df_) { if (fscanf(df_, "%f", &d_) == 1 && d_ >= 0.0f && d_ <= 0.7f) g_dark = d_; fclose(df_); } }
     { float k_; FILE *kf_ = fopen("ux0:data/bbpsx/fog_k.txt", "r"); if (kf_) { if (fscanf(kf_, "%f", &k_) == 1 && k_ >= 0.3f && k_ <= 1.0f) g_fog_k = k_; fclose(kf_); } kf_ = fopen("ux0:data/bbpsx/fog_dist.txt", "r"); if (kf_) { float d_ = 0.0f; if (fscanf(kf_, "%f", &d_) == 1 && d_ >= 8.0f && d_ <= 150.0f) g_fog_def = d_; fclose(kf_); } kf_ = fopen("ux0:data/bbpsx/stick_noy.txt", "r"); if (kf_) { int n_ = 0; if (fscanf(kf_, "%d", &n_) == 1) g_noy = n_ ? 1 : 0; fclose(kf_); } }
     { float a_; FILE *lf_ = fopen("ux0:data/bbpsx/light_amb.txt", "r"); if (lf_) { if (fscanf(lf_, "%f", &a_) == 1 && a_ >= 0.3f && a_ <= 1.3f) g_lit_amb = a_; fclose(lf_); } lf_ = fopen("ux0:data/bbpsx/light_int.txt", "r"); if (lf_) { if (fscanf(lf_, "%f", &a_) == 1 && a_ >= 0.1f && a_ <= 3.0f) g_lit_int = a_; fclose(lf_); } }
+    { char t_[96]; snprintf(t_, sizeof t_, "load: shaders, %d from the cache, %d compiled, %u ms", g_shc_hit, g_shc_miss, g_shc_ms); maplog("%s%s", t_, ""); }
     maplog("lighting shader: %s%s", lit_ok ? "on" : "off (the compiler refused it)", "");
     maplog("ps1 opaque fast path: %s%s", ps1o_ok ? "on" : "off", "");
     maplog("ps1 fog: %s%s", g_ps1_dith ? "dithered" : "plain (the compiler refused the dither shader)", "");      maplog("ps1 texture dither: %s%s", g_ps1_tdith ? "on" : "off (plain shader)", "");      // dither_fog

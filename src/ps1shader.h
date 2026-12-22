@@ -5,6 +5,7 @@
 // ps1_build() returns 0 on any failure so the caller can fall back to the fixed-function path.
 #ifndef PS1SHADER_H
 #define PS1SHADER_H
+#include "shader_cache.h"
 #include <vitaGL.h>
 #include <string.h>
 
@@ -177,17 +178,8 @@ typedef struct {
 
 static int ps1_build_src(PS1Shader *s, const char *vsrc, const char *fsrc) {
     memset(s, 0, sizeof(*s));
-    GLuint vs = glCreateShader(GL_CG_VERTEX_SHADER_EXT);
-    GLuint fs = glCreateShader(GL_CG_FRAGMENT_SHADER_EXT);
-    GLint vl = (GLint)strlen(vsrc), fl = (GLint)strlen(fsrc);
-    glShaderSource(vs, 1, &vsrc, &vl);
-    glCompileShader(vs);
-    glShaderSource(fs, 1, &fsrc, &fl);
-    glCompileShader(fs);
-    GLint ok_v = 0, ok_f = 0;
-    glGetShaderiv(vs, GL_COMPILE_STATUS, &ok_v);
-    glGetShaderiv(fs, GL_COMPILE_STATUS, &ok_f);
-    if (!ok_v || !ok_f) return 0;
+    GLuint vs = shader_make(GL_CG_VERTEX_SHADER_EXT, vsrc), fs = shader_make(GL_CG_FRAGMENT_SHADER_EXT, fsrc);
+    if (!vs || !fs) return 0;
     GLuint prog = glCreateProgram();
     glAttachShader(prog, vs);
     glAttachShader(prog, fs);

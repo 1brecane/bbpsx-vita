@@ -206,11 +206,8 @@ static ObSlot g_obs[24]; static unsigned g_ob_frame;
 static const float OB_STR[4] = { 0.0f, 0.6f, 1.0f, 1.8f };
 static const char *OB_NAMES[4] = { "OFF", "LIGHT", "MEDIUM", "HEAVY" };
 static GLuint ob_compile(const char *vsrc, const char *fsrc, const char *a0, const char *a1, const char *a2) {
-    GLuint vs = glCreateShader(GL_CG_VERTEX_SHADER_EXT), fs = glCreateShader(GL_CG_FRAGMENT_SHADER_EXT);
-    GLint vl = (GLint)strlen(vsrc), fl = (GLint)strlen(fsrc), okv = 0, okf = 0, lk = 0;
-    glShaderSource(vs, 1, &vsrc, &vl); glCompileShader(vs); glShaderSource(fs, 1, &fsrc, &fl); glCompileShader(fs);
-    glGetShaderiv(vs, GL_COMPILE_STATUS, &okv); glGetShaderiv(fs, GL_COMPILE_STATUS, &okf);
-    if (!okv || !okf) return 0;
+    GLuint vs = shader_make(GL_CG_VERTEX_SHADER_EXT, vsrc), fs = shader_make(GL_CG_FRAGMENT_SHADER_EXT, fsrc); GLint lk = 0;
+    if (!vs || !fs) return 0;
     GLuint pr = glCreateProgram(); glAttachShader(pr, vs); glAttachShader(pr, fs);
     if (a0) { glBindAttribLocation(pr, 0, a0); }
     if (a1) { glBindAttribLocation(pr, 1, a1); }
