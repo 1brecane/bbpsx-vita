@@ -27,6 +27,14 @@ target_link_libraries(bbpsx_hello
 )
 
 vita_create_self(bbpsx_hello.self bbpsx_hello UNSAFE)
+# the bubble's icon and LiveArea pictures: tools/make_livearea.py makes them; without them the VPK still builds, with a plain bubble
+set(ART "")
+foreach(f icon0.png pic0.png livearea/contents/bg.png livearea/contents/startup.png livearea/contents/template.xml)
+  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/sce_sys/${f}")
+    list(APPEND ART FILE "${CMAKE_CURRENT_SOURCE_DIR}/sce_sys/${f}" "sce_sys/${f}")
+  endif()
+endforeach()
 vita_create_vpk(bbpsx_hello.vpk ${VITA_TITLEID} bbpsx_hello.self
   VERSION ${VITA_VERSION} NAME ${VITA_APP_NAME}
+  ${ART}
 )
