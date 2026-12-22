@@ -19,6 +19,7 @@
 #include "collision.h"
 #include "mipgen.h"
 #include "ps1shader.h"
+#include "actors/skin_kernel.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

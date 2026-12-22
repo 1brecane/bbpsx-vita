@@ -25,7 +25,8 @@ static void hunter_skin_core(void) {
             WT[0] = g_wadj[0] * 0.01f; WT[1] = g_wadj[1] * 0.01f; WT[2] = g_wadj[2] * 0.01f;      /* (the grip is set after skinning, along the weapon's measured axis: see grip_fix) */
         }
     }
-    for (uint32_t v = 0; v < H.nV; v++) {
+    if (!g_wadj_on) skin_vertices(H.skinned, H.rest, H.vb, H.nV, H.pose, blade ? Mc : NULL, H.scale > 0.0f ? H.scale : 1.0f);      // everyone but Gehrman with his spear, whose weapon is adjusted vertex by vertex
+    else for (uint32_t v = 0; v < H.nV; v++) {
         const float *r = &H.rest[v * 5];
         float rx_ = r[0], ry_ = r[1], rz_ = r[2];
         if (wadj && (H.vb[v * 4 + 3] == 1 || H.vb[v * 4 + 3] == 2)) { float dx = rx_ - WP[0], dy = ry_ - WP[1], dz = rz_ - WP[2]; rx_ = WP[0] + WA[0]*dx + WA[1]*dy + WA[2]*dz + WT[0]; ry_ = WP[1] + WA[3]*dx + WA[4]*dy + WA[5]*dz + WT[1]; rz_ = WP[2] + WA[6]*dx + WA[7]*dy + WA[8]*dz + WT[2]; }
