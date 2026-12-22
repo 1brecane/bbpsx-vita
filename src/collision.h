@@ -146,9 +146,7 @@ static int cw_floor_exact(const ColWorld *w, float x, float y, float zmax, float
     int found = 0; float best = -1e30f;
     for (int k = w->cellStart[c]; k < w->cellStart[c+1]; k++) {
         const float *t = w->tris[w->items[k]].v;
-        float n[3]; tri_normal(t, n);
-        if (fabsf(n[2]) < 0.7f) continue;
-        // barycentric in XY
+        // barycentric in XY (the cheap tests come first: the normal needs a square root and few triangles get that far)
         float d = (t[4]-t[1])*(t[6]-t[0]) - (t[3]-t[0])*(t[7]-t[1]);
         if (fabsf(d) < 1e-12f) continue;
         float px = x - t[0], py = y - t[1];
@@ -157,7 +155,10 @@ static int cw_floor_exact(const ColWorld *w, float x, float y, float zmax, float
         const float e = -2e-3f;
         if (a < e || b < e || a + b > 1.0f - e) continue;
         float z = t[2] + b * (t[5]-t[2]) + a * (t[8]-t[2]);
-        if (z <= zmax && z > best) { best = z; found = 1; }
+        if (!(z <= zmax && z > best)) continue;
+        float n[3]; tri_normal(t, n);
+        if (fabsf(n[2]) < 0.7f) continue;
+        best = z; found = 1;
     }
     if (found) *zout = best;
     return found;
@@ -219,6 +220,11 @@ static int cw_push_walls(const ColWorld *w, Player *p) {
                 int cell = cy * w->gw + cx;
                 for (int k = w->cellStart[cell]; k < w->cellStart[cell+1]; k++) {
                     const float *t = w->tris[w->items[k]].v;
+                    {   // out of the sphere's reach on one axis: it cannot push (most of the cell ends here, before the normal's square root)
+                        const float R = PL_RADIUS + 1e-3f; int far_ = 0;
+                        for (int a = 0; a < 3 && !far_; a++) far_ = (t[a] > c[a] + R && t[a+3] > c[a] + R && t[a+6] > c[a] + R) || (t[a] < c[a] - R && t[a+3] < c[a] - R && t[a+6] < c[a] - R);
+                        if (far_) continue;
+                    }
                     float n[3]; tri_normal(t, n);
                     if (fabsf(n[2]) >= 0.7f && s == 0) continue;     // floors handled by the ground ray
                     if (n[2] > 0.7f) continue;                        // upward-facing floors never push sideways
