@@ -21,7 +21,7 @@ target_link_libraries(bbpsx_hello
   vitaGL vitashark SceShaccCgExt mathneon taihen_stub stdc++
   SceShaccCg_stub SceKernelDmacMgr_stub
   SceGxm_stub SceDisplay_stub SceCtrl_stub SceTouch_stub
-  SceAppMgr_stub SceCommonDialog_stub SceSysmodule_stub
+  SceAppMgr_stub SceAppUtil_stub SceCommonDialog_stub SceSysmodule_stub
   SceLibKernel_stub SceKernelThreadMgr_stub SceSysmem_stub
   m c
 )

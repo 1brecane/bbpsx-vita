@@ -12,6 +12,7 @@ static void mn_slot(float sx, float sy, float S, int sel) {
         hud_rect(X - b, Y, b, Z, 0.95f, 0.8f, 0.4f, 1); hud_rect(X + Z, Y, b, Z, 0.95f, 0.8f, 0.4f, 1); }
 }
 static void mn_tc(const char *src, char *dst, int cap) {      // menu_style: ALL CAPS menu text -> the title menu's Capitalised words; lone X / O / L1 / R1 become button icons
+    { const char *t = tr(src); if (t != src) { snprintf(dst, (size_t)cap, "%s", t); return; } }      // a translation is already written the way it should look
     int o = 0, inb = 0; const char *p = src;
     while (*p && o < cap - 8) {
         if (*p == '{') inb = 1; if (inb) { dst[o++] = *p; if (*p == '}') inb = 0; p++; continue; }
@@ -51,20 +52,18 @@ static void mn_sc(const char *src, char *dst, int cap) {      // menu_style: ALL
     dst[o] = 0;
     for (unsigned k = 0; k < sizeof NM / sizeof NM[0]; k++) { size_t L = strlen(NM[k]); for (char *q = dst; *q; q++) if (!strncasecmp(q, NM[k], L) && !isalpha((unsigned char)q[L]) && (q == dst || !isalpha((unsigned char)q[-1]))) memcpy(q, NM[k], L); }
 }
-static void mn_lines(const char *d, float x, float y, float cap, float step, float maxw) {      // description text in the menu serif, sentence case; honours \n and word-wraps to maxw (hud units)
-    static char sc[1200]; mn_sc(d, sc, sizeof sc); const float sz = cap * 0.92f;
-    char ln[160]; int k = 0; const char *q = sc;
-    while (*q) {
-        while (*q == ' ') q++;
-        if (*q == '\n') { q++; y += step; continue; }
-        k = 0; const char *lastsp = NULL; int lastk = 0;
-        for (; *q && *q != '\n' && k < 150; q++) { ln[k++] = *q; ln[k] = 0; if (*q == ' ') { lastsp = q; lastk = k - 1; } else if (fb_run(ln, 0, 0, sz, 0, 0, 0, 0, 0) > maxw && lastsp) { k = lastk; q = lastsp; break; } }
-        ln[k] = 0; fb_run(ln, x, y, sz, 0.86f, 0.82f, 0.72f, 1.0f, 1); y += step;
-        if (*q == '\n') q++;
+static void mn_lines(const char *d, float x, float y, float cap, float step, float maxw, float maxh) {      // description text in the menu serif, sentence case; honours \n, word-wraps to maxw and shrinks until it fits maxh (hud units)
+    static char sc[1200]; const char *t = tr(d); if (t != d) snprintf(sc, sizeof sc, "%s", t); else mn_sc(d, sc, sizeof sc);
+    char ln[200]; float k = TXT_K[g_txt_i];
+    for (;; k *= 0.92f) {      // how tall is it at this size?
+        int n = 0; for (const char *q = sc; *q; n++) { q += fb_line(q, cap * 0.92f * k, maxw, ln, sizeof ln); if (*q == '\n') q++; else while (*q == ' ') q++; }
+        if (n * step * k <= maxh || k < 0.7f) break;
     }
+    for (const char *q = sc; *q; y += step * k) { q += fb_line(q, cap * 0.92f * k, maxw, ln, sizeof ln); fb_draw(ln, x, y, cap * 0.92f * k, 0.86f, 0.82f, 0.72f, 1.0f, 1); if (*q == '\n') q++; else while (*q == ' ') q++; }
 }
 static void mn_panel(float dx, float dy, float dw, float dh) { glDisable(GL_TEXTURE_2D); hud_rect(dx * hud_k, dy * hud_k, dw * hud_k, dh * hud_k, 0.0f, 0.0f, 0.0f, 0.45f); }
-static void mn_footer(float px, float Hh, const char *t) { char b_[200]; mn_tc(t, b_, sizeof b_); float W_ = RES_W / hud_k; float hw_ = fb_run(b_, 0, 0, 12.0f, 0, 0, 0, 0, 0); fb_run(b_, W_ * 0.5f - hw_ * 0.5f, Hh - 40.0f, 12.0f, 0.75f, 0.75f, 0.78f, 0.6f, 1); glDisable(GL_TEXTURE_2D); (void)px; }
+static void mn_hint(const char *t, float W, float y) { char b_[256]; mn_tc(t, b_, sizeof b_); float cap = fb_fit(b_, ts(12.0f), W - 60.0f), w = fb_draw(b_, 0, 0, cap, 0, 0, 0, 0, 0); fb_draw(b_, W * 0.5f - w * 0.5f, y - (cap - 12.0f), cap, 0.75f, 0.75f, 0.78f, 0.8f, 1); }      // the buttons, along the bottom
+static void mn_footer(float px, float Hh, const char *t) { mn_hint(t, RES_W / hud_k, Hh - 40.0f); glDisable(GL_TEXTURE_2D); (void)px; }
 
 static float mn_fa(const char *str, float x, float y, float capH, float r, float g, float b, float a, int draw) {      // menu_style: the same call as fa_run, but the text is drawn in the menu serif in Capitalised words
     char t_[200]; mn_tc(str, t_, sizeof t_); return fb_run(t_, x, y, capH * 0.88f, r, g, b, a, draw);
@@ -130,11 +129,11 @@ static void inv_draw_equip(int vials, int bullets) {
         else { head = "QUICK ITEM"; snprintf(sub, sizeof sub, "SLOT %d", g_mn_col + 1);
                if (quick_row(g_quick[g_mn_col], vials, bullets, &qr)) { name = qr.label; desc = inv_desc(&qr); } else { name = "EMPTY"; desc = "Press {X} to choose an item for this slot.\n{D-PAD UP} in the field uses the selected quick item.\nTap it twice to cycle."; } }
         fa_run(head, dx + 24, ty + 20, 18.0f, 0.74f, 0.68f, 0.52f, 1.0f, 1);
-        fa_run(name, dx + 24, ty + 62, 28.0f, 0.95f, 0.88f, 0.68f, 1.0f, 1);
+        { float nw_ = fa_run(name, 0, 0, 28.0f, 0, 0, 0, 0, 0), nc_ = nw_ > dw - 48.0f ? 28.0f * (dw - 48.0f) / nw_ : 28.0f; fa_run(name, dx + 24, ty + 62, nc_, 0.95f, 0.88f, 0.68f, 1.0f, 1); }
         if (sub[0]) fa_run(sub, dx + dw - 160.0f, ty + 20, 18.0f, 0.74f, 0.68f, 0.52f, 1.0f, 1);
         if (qr.label[0] && g_mn_row == 3) { char hb[24]; snprintf(hb, sizeof hb, "HELD %d", qr.n); fa_run(hb, dx + 24, ty + 112, 20.0f, 0.78f, 0.74f, 0.66f, 1.0f, 1); }
         glDisable(GL_TEXTURE_2D); hud_rect((dx + 24) * hud_k, (ty + 150) * hud_k, (dw - 48) * hud_k, 1.5f * hud_k, 0.6f, 0.52f, 0.36f, 0.8f);
-        mn_lines(desc, dx + 24, ty + 168.0f, 18.0f, 32.0f, dw - 48.0f);
+        mn_lines(desc, dx + 24, ty + 168.0f, 18.0f, 32.0f, dw - 48.0f, dh - 178.0f);
     }
     mn_footer(px, Hh, "{D-PAD UP}{D-PAD DOWN}  MOVE      X  SELECT      O  CLOSE");
 }
@@ -183,10 +182,10 @@ static void inv_draw_items(int vials, int bullets) {
         mn_panel(dx, ty, dw, gy + VIS * (S + G) - ty - G);
         if (g_inv_sel < n) {
             const InvRow *r = &rows[g_inv_sel];
-            { char lb_[96]; mn_tc(r->label, lb_, sizeof lb_); fb_run(lb_, dx + 24, ty + 22, 26.0f, 0.95f, 0.88f, 0.68f, 1.0f, 1); }
+            { char lb_[96]; mn_tc(r->label, lb_, sizeof lb_); fb_run(lb_, dx + 24, ty + 22, fb_fit(lb_, 26.0f, dw - 48.0f), 0.95f, 0.88f, 0.68f, 1.0f, 1); }
             if (r->kind != 3 && r->kind != 4) { char hb[24]; snprintf(hb, sizeof hb, "Held %d", r->n); fb_run(hb, dx + 24, ty + 74, 18.0f, 0.78f, 0.74f, 0.66f, 1.0f, 1); }
             glDisable(GL_TEXTURE_2D); hud_rect((dx + 24) * hud_k, (ty + 108) * hud_k, (dw - 48) * hud_k, 1.5f * hud_k, 0.6f, 0.52f, 0.36f, 0.8f);
-            mn_lines(inv_desc(r), dx + 24, ty + 126.0f, 18.0f, 32.0f, dw - 48.0f);
+            mn_lines(inv_desc(r), dx + 24, ty + 126.0f, 18.0f, 32.0f, dw - 48.0f, gy + VIS * (S + G) - ty - G - 136.0f);
         } else fa_run("NOTHING HERE", dx + 24, ty + 22, 24.0f, 0.6f, 0.56f, 0.48f, 1.0f, 1);
     }
     mn_footer(px, Hh, g_mn_assign >= 0 ? "{D-PAD UP}{D-PAD DOWN}  MOVE      X  EQUIP      O  BACK" : "{D-PAD UP}{D-PAD DOWN}  MOVE      L1 R1  CHANGE TAB      X  USE      O  BACK");
@@ -208,11 +207,11 @@ static void inv_draw_system(void) {
     mn_frame(px, py, gw, W, Hh, g_sys_pg == 2 ? "EDITORS" : g_sys_pg ? "ADVANCED DISPLAY" : "SYSTEM");
     for (int i = 0; i < SYS_N; i++) {
         float stp_ = fminf(50.0f, (Hh - 80.0f - (py + 70.0f)) / (float)SYS_N);      // sys_fit: every row has to fit above the footer
-        float y = py + 70.0f + i * stp_; int sel = i == g_sys_sel; char t_[96]; mn_tc(g_sys_txt[SYS_MAP[i]], t_, sizeof t_);
-        float tw_ = fb_run(t_, 0, 0, 17.0f, 0, 0, 0, 0, 0), cx_ = W * 0.5f - tw_ * 0.5f;
-        if (sel) mn_bar((W * 0.5f - (tw_ + 70.0f) * 0.5f) * hud_k, (y - 6.0f) * hud_k, (tw_ + 70.0f) * hud_k, 29.0f * hud_k);
-        glEnable(GL_TEXTURE_2D); fb_run(t_, cx_ + 1.0f, y + 1.0f, 17.0f, 0, 0, 0, 0.7f, 1);
-        if (sel) fb_run(t_, cx_, y, 17.0f, 1.0f, 0.97f, 0.86f, 1.0f, 1); else fb_run(t_, cx_, y, 17.0f, 0.72f, 0.7f, 0.66f, 0.9f, 1);
+        float y = py + 70.0f + i * stp_; int sel = i == g_sys_sel; char t_[96]; const float cap = fminf(ts(17.0f), stp_ - 18.0f); mn_tc(g_sys_txt[SYS_MAP[i]], t_, sizeof t_);
+        float tw_ = fb_run(t_, 0, 0, cap, 0, 0, 0, 0, 0), cx_ = W * 0.5f - tw_ * 0.5f;
+        if (sel) mn_bar((W * 0.5f - (tw_ + 70.0f) * 0.5f) * hud_k, (y - 6.0f) * hud_k, (tw_ + 70.0f) * hud_k, (cap + 12.0f) * hud_k);
+        glEnable(GL_TEXTURE_2D); fb_run(t_, cx_ + 1.0f, y + 1.0f, cap, 0, 0, 0, 0.7f, 1);
+        if (sel) fb_run(t_, cx_, y, cap, 1.0f, 0.97f, 0.86f, 1.0f, 1); else fb_run(t_, cx_, y, cap, 0.72f, 0.7f, 0.66f, 0.9f, 1);
     }
     mn_footer(px, Hh, "{D-PAD UP}{D-PAD DOWN}  MOVE      X  SELECT      O  BACK");
 }

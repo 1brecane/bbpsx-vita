@@ -15,6 +15,11 @@ static const char *fa_tok(const char *str, const char *q, int *len) {      // a 
 }
 // serif font atlas (digits and capitals, pre-rendered): draws `str` with its cap height = capH HUD units; x = left edge, y = top of the capitals. Returns the width drawn.
 static float fa_run(const char *str, float x, float y, float capH, float r, float g, float b, float a, int draw) {
+    str = tr(str); char plain[256];
+    if (strchr(str, '\xC3')) {      // this font has no accents: an accented letter becomes the letter and an apostrophe, as on Italian signs
+        int o = 0, ac; for (const char *q = str; *q && o < 253; q++) { char c; if ((unsigned char)*q == 0xC3 && q[1] && (c = ac_letter((unsigned char)q[1], &ac))) { plain[o++] = c; plain[o++] = '\''; q++; } else plain[o++] = *q; }
+        plain[o] = 0; str = plain;
+    }
     float sc = capH / 38.0f, w = 0.0f;
     const int W = FA_CW * FA_COLS, Hh = FA_CH * 3;
     if (draw && !faTex) {
@@ -76,25 +81,47 @@ static const char *fb_icon(const char *t, int n) {      // the game's own button
     for (unsigned i = 0; i < sizeof M / sizeof M[0]; i++) if ((int)strlen(M[i].tok) == n && !strncmp(M[i].tok, t, n) && ui_get(M[i].ui)) return M[i].ui;
     return NULL;
 }
-static float fb_run(const char *str, float x, float y, float capH, float r, float g, float b, float a, int draw) {
+static void fb_glyph(int idx, float x, float y, float sc, float r, float g, float b, float a, float cut, int flip) {      // one letter of dlgfont.bin; cut: how much of it to leave out at the top, in font pixels; flip: mirrored
+    const int rows = (95 + fb_cols - 1) / fb_cols; const float TW = (float)(fb_cw * fb_cols), TH = (float)(fb_ch * rows);
+    float cx = (x - 4.0f * sc) * hud_k, cy = (y - (fb_base - fb_cap) * sc) * hud_k, cw_ = fb_cw * sc * hud_k, chh = fb_ch * sc * hud_k;
+    float u0 = (float)((idx % fb_cols) * fb_cw) / TW, u1 = u0 + (float)fb_cw / TW, v0 = (float)((idx / fb_cols) * fb_ch) / TH, v1 = v0 + (float)fb_ch / TH;
+    float ct = cy + cut * sc * hud_k; v0 += cut / TH;
+    if (flip) { float t = u0; u0 = u1; u1 = t; cx = (x + (fb_adv[idx] + 4.0f) * sc) * hud_k - cw_; }
+    float v[8] = { cx, ct, cx + cw_, ct, cx, cy + chh, cx + cw_, cy + chh }, uv[8] = { u0, v0, u1, v0, u0, v1, u1, v1 };
+    glEnable(GL_TEXTURE_2D); glEnableClientState(GL_TEXTURE_COORD_ARRAY); glBindTexture(GL_TEXTURE_2D, fbTex);
+    glColor4f(r, g, b, a); glVertexPointer(2, GL_FLOAT, 0, v); glTexCoordPointer(2, GL_FLOAT, 0, uv); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+}
+static float fb_draw(const char *str, float x, float y, float capH, float r, float g, float b, float a, int draw) {      // draws str as it is (no translation); returns its width
     if (fb_ok < 0) fb_load();
     if (fb_ok == 0) return fa_run(str, x, y, capH, r, g, b, a, draw);      // no dlgfont.bin: the old capitals-only font
-    float sc = capH / (float)fb_cap, w = 0.0f; int rows = (95 + fb_cols - 1) / fb_cols; const float TW = (float)(fb_cw * fb_cols), TH = (float)(fb_ch * rows);
+    float sc = capH / (float)fb_cap, w = 0.0f;
     for (const char *q = str; *q; q++) {
         if (*q == '{') { const char *e = strchr(q, '}'); if (e && e - q < 14) { const char *ic = fb_icon(q + 1, (int)(e - q - 1)); if (ic) { float sz = capH * 1.25f; if (draw) ui_quad(ic, x + w, y - capH * 0.2f, sz, sz, 1.0f, 1.0f, 1.0f, 1.0f, a); w += sz + capH * 0.2f; q = e; continue; } } continue; }
         if (*q == '}') continue;
-        int idx = (unsigned char)*q - 32; if (idx < 0 || idx > 94) { w += 14.0f * sc; continue; }
+        int ac = 0; char ch = *q;
+        if ((unsigned char)ch == 0xC3) { if (!q[1]) break; ch = ac_letter((unsigned char)q[1], &ac); q++; if (!ch) ch = '?'; }
+        int idx = (unsigned char)ch - 32; if (idx < 0 || idx > 94) { w += 14.0f * sc; continue; }
         float adv = fb_adv[idx] * sc;
         if (draw && idx > 0) {
-            glEnable(GL_TEXTURE_2D); glEnableClientState(GL_TEXTURE_COORD_ARRAY); glBindTexture(GL_TEXTURE_2D, fbTex);
-            float cx = (x + w - 4.0f * sc) * hud_k, cy = (y - (fb_base - fb_cap) * sc) * hud_k, cw_ = fb_cw * sc * hud_k, chh = fb_ch * sc * hud_k;
-            float u0 = (float)((idx % fb_cols) * fb_cw) / TW, u1 = u0 + (float)fb_cw / TW, v0 = (float)((idx / fb_cols) * fb_ch) / TH, v1 = v0 + (float)fb_ch / TH;
-            float v[8] = { cx, cy, cx + cw_, cy, cx, cy + chh, cx + cw_, cy + chh }, uv[8] = { u0, v0, u1, v0, u0, v1, u1, v1 };
-            glColor4f(r, g, b, a); glVertexPointer(2, GL_FLOAT, 0, v); glTexCoordPointer(2, GL_FLOAT, 0, uv); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+            fb_glyph(idx, x + w, y, sc, r, g, b, a, ac && ch == 'i' ? fb_base - fb_cap * 0.77f : 0.0f, 0);      // (an accented i loses its dot)
+            if (ac) { const int gr = '`' - 32; fb_glyph(gr, x + w + (adv - fb_adv[gr] * sc) * 0.5f, y - (ch < 'a' ? capH * 0.32f : 0.0f), sc, r, g, b, a, 0.0f, ac == 2); }
         }
         w += adv;
     }
     return w;
+}
+static float fb_run(const char *str, float x, float y, float capH, float r, float g, float b, float a, int draw) { return fb_draw(tr(str), x, y, capH, r, g, b, a, draw); }
+static float fb_fit(const char *str, float capH, float maxw) { float w = fb_run(str, 0, 0, capH, 0, 0, 0, 0, 0); return w > maxw ? capH * maxw / w : capH; }      // capH, or less if str would be wider than maxw
+static int fb_line(const char *p, float cap, float maxw, char *ln, int n) {      // copies into ln the longest run of whole words that fits maxw; returns how many bytes of p it took
+    int len = 0, pos = 0;
+    for (;;) {
+        const char *q = p + pos; while (*q && *q != ' ' && *q != '\n') q++;
+        int end = (int)(q - p); if (end > n - 1) { if (!len) len = n - 1; break; }
+        memcpy(ln, p, (size_t)end); ln[end] = 0;
+        if (len > 0 && fb_draw(ln, 0, 0, cap, 0, 0, 0, 0, 0) > maxw) break;
+        len = end; if (*q != ' ') break; pos = end + 1;
+    }
+    memcpy(ln, p, (size_t)len); ln[len] = 0; return len;
 }
 static void hud_text_mc(const char *str, float xc, float y, float sz, float r, float g, float b, float a) {      /* like hud_text, but in the dialogue font: lower case and brackets (the capitals-only font is used if dlgfont.bin is missing) */
     float w = fb_run(str, 0, 0, 5.0f * sz, 0, 0, 0, 0, 0), x = xc - w * 0.5f;

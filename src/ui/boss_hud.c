@@ -2,6 +2,11 @@
 static GLuint bigTex[3];
 // big title text (a serif face pre-rendered into an alpha texture): which 0 = "PREY SLAUGHTERED" (512x64), 1 = "YOU DIED" (256x64); pixel coordinates, wpx = width
 static void big_text(int which, float xc, float yc, float wpx, float r, float g, float b, float a) {
+    if (g_lang) {      // the pictures are in English: other languages use the capitals font at the same width
+        const char *t = tr(which == 1 ? "YOU DIED" : which == 2 ? "NIGHTMARE SLAIN" : "PREY SLAUGHTERED"); float cap = wpx * 0.92f / (hud_k * fa_run(t, 0, 0, 1.0f, 0, 0, 0, 0, 0));
+        if (cap * hud_k > 60.0f) cap = 60.0f / hud_k;
+        fa_run(t, xc / hud_k - fa_run(t, 0, 0, cap, 0, 0, 0, 0, 0) * 0.5f, yc / hud_k - cap * 0.5f, cap, r, g, b, a, 1); return;
+    }
     int tw = which == 1 ? 256 : 512;
     if (!bigTex[which]) {
         const unsigned char *src = which == 1 ? BT_DIED : (which == 2 ? BT_NIGHT : BT_PREY); unsigned char *px = malloc((size_t)tw * 64 * 4);
@@ -54,9 +59,10 @@ static void boss_hud(float dt) {
     if (g_msg_t > 0.0f) {                                                        // door locked / item picked up: a line of text above the prompt
         g_msg_t -= dt;
         float a = g_msg_t < 0.5f ? g_msg_t / 0.5f : 1.0f; if (a < 0.0f) a = 0.0f;
-        hud_text(g_msg, W * 0.5f, Hh * 0.64f, 3.4f, 0.96f, 0.9f, 0.76f, a);
+        float cap = ts(17.0f), w = fa_run(g_msg, 0, 0, cap, 0, 0, 0, 0, 0); if (w > W - 80.0f) cap *= (W - 80.0f) / w;
+        hud_text(g_msg, W * 0.5f, Hh * 0.64f, cap / 5.0f, 0.96f, 0.9f, 0.76f, a);
     }
-    if (g_lampoff_t > 0.0f && !g_wm_open) hud_text_mc("the lamp isn't functional for now", W * 0.5f, Hh * 0.64f, 3.4f, 0.96f, 0.9f, 0.76f, g_lampoff_t < 0.5f ? g_lampoff_t / 0.5f : 1.0f);
+    if (g_lampoff_t > 0.0f && !g_wm_open) hud_text_mc("the lamp isn't functional for now", W * 0.5f, Hh * 0.64f, ts(3.4f), 0.96f, 0.9f, 0.76f, g_lampoff_t < 0.5f ? g_lampoff_t / 0.5f : 1.0f);
     if (g_lampoff_t > 0.0f) { g_lampoff_t -= dt; if (g_lampoff_t < 0.0f) g_lampoff_t = 0.0f; }
 }
 

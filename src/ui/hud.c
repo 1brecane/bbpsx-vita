@@ -1,4 +1,17 @@
 // ui/hud.c: in-game HUD
+static void dlg_draw(void) {      // eileen_npc: the dialogue box; it grows upwards with the text
+    const float sw = RES_W / hud_k, sh = RES_H / hud_k, pw = sw - 100.0f, px = 50.0f, cap = ts(21.0f), step = ts(32.0f), tag = ts(18.0f);
+    const char *text = tr(g_dlg[g_dlg_i]); char ln[200]; int lines = 0;
+    for (const char *p = text; *p && lines < 6; lines++) { p += fb_line(p, cap, pw - 50.0f, ln, sizeof ln); while (*p == ' ' || *p == '\n') p++; }
+    const float top = 12.0f + ts(20.0f) + ts(14.0f); float ph = top + lines * step + tag + 26.0f; if (ph < 136.0f) ph = 136.0f;
+    float py = sh - ph - 34.0f, y = py + top;
+    glDisable(GL_TEXTURE_2D); hud_rect(px * hud_k, py * hud_k, pw * hud_k, ph * hud_k, 0, 0, 0, 0.82f);
+    fa_run(g_dlg_spk[g_dlg_i] ? g_dlg_spk[g_dlg_i] : g_dlg_name, px + 22.0f, py + 12.0f, ts(20.0f), 0.9f, 0.8f, 0.55f, 1.0f, 1);
+    for (const char *p = text; *p && lines-- > 0; y += step) { p += fb_line(p, cap, pw - 50.0f, ln, sizeof ln); fb_draw(ln, px + 22.0f, y, cap, 0.95f, 0.92f, 0.82f, 1.0f, 1); while (*p == ' ' || *p == '\n') p++; }
+    if (GL_ASK) fb_run("{X}  Help her        {O}  Refuse", px + 22.0f, py + ph - tag - 16.0f, tag, 0.95f, 0.85f, 0.6f, 1.0f, 1);
+    else { float pu = 0.6f + 0.4f * sinf(tsec_hud * 6.0f); const char *t = g_dlg_i + 1 < g_dlg_n ? ">" : "{X}"; fb_draw(t, px + pw - 22.0f - fb_draw(t, 0, 0, tag, 0, 0, 0, 0, 0), py + ph - tag - 16.0f, tag, pu, pu, pu * 0.8f, 1.0f, 1); }
+    glDisable(GL_TEXTURE_2D);
+}
 static void draw_hud(float hpf, float stf, float dt, int vials, int bullets, int echoes, float ehpf, int edmg, float lsx, float lsy) {
     static float ghost = 1.0f, ghost_wait = 0.0f, last_hpf = 1.0f;
     ghost = g_rallyf > hpf ? g_rallyf : hpf; (void)ghost_wait; (void)last_hpf;          // the orange part is the health he can still win back by hitting
@@ -34,11 +47,11 @@ static void draw_hud(float hpf, float stf, float dt, int vials, int bullets, int
         const char *R_[4] = { "REST", g_lamp_dream ? "RETURN TO THE LANTERN YOU CAME FROM" : "TRAVEL TO THE HUNTER'S DREAM", "LEAVE", "" };
         if (g_lamp_ws && !g_lamp_light) { R_[2] = "ITEM STORAGE"; R_[3] = "LEAVE"; }
         if (g_lamp_light) { R_[0] = "LIGHT THE LANTERN"; R_[1] = "LEAVE IT UNLIT"; }
-        for (int i = 0; i < (g_lamp_light ? 2 : (g_lamp_ws ? 4 : 3)); i++) { float y = py + 70.0f + i * 40.0f; int sel = i == g_lamp_sel; char t_[96]; mn_tc(R_[i], t_, sizeof t_);
-            float tw_ = fb_run(t_, 0, 0, 17.0f, 0, 0, 0, 0, 0), cx_ = W * 0.5f - tw_ * 0.5f;
-            if (sel) mn_bar((W * 0.5f - (tw_ + 70.0f) * 0.5f) * hud_k, (y - 6.0f) * hud_k, (tw_ + 70.0f) * hud_k, 29.0f * hud_k);
-            glEnable(GL_TEXTURE_2D); fb_run(t_, cx_ + 1.0f, y + 1.0f, 17.0f, 0, 0, 0, 0.7f, 1);
-            if (sel) fb_run(t_, cx_, y, 17.0f, 1.0f, 0.97f, 0.86f, 1.0f, 1); else fb_run(t_, cx_, y, 17.0f, 0.72f, 0.7f, 0.66f, 0.9f, 1); }
+        for (int i = 0; i < (g_lamp_light ? 2 : (g_lamp_ws ? 4 : 3)); i++) { float y = py + 70.0f + i * (ts(17.0f) + 23.0f); int sel = i == g_lamp_sel; char t_[96]; mn_tc(R_[i], t_, sizeof t_);
+            float tw_ = fb_run(t_, 0, 0, ts(17.0f), 0, 0, 0, 0, 0), cx_ = W * 0.5f - tw_ * 0.5f;
+            if (sel) mn_bar((W * 0.5f - (tw_ + 70.0f) * 0.5f) * hud_k, (y - 6.0f) * hud_k, (tw_ + 70.0f) * hud_k, (ts(17.0f) + 12.0f) * hud_k);
+            glEnable(GL_TEXTURE_2D); fb_run(t_, cx_ + 1.0f, y + 1.0f, ts(17.0f), 0, 0, 0, 0.7f, 1);
+            if (sel) fb_run(t_, cx_, y, ts(17.0f), 1.0f, 0.97f, 0.86f, 1.0f, 1); else fb_run(t_, cx_, y, ts(17.0f), 0.72f, 0.7f, 0.66f, 0.9f, 1); }
         mn_footer(px, Hh, "{D-PAD UP}{D-PAD DOWN}  MOVE      X  SELECT      O  BACK");
     }
     if (g_shop_ui) {      // shop_ui: the messengers' shop
@@ -55,7 +68,7 @@ static void draw_hud(float hpf, float stf, float dt, int vials, int bullets, int
             mn_fa(id_ == 0 ? "BLOOD VIAL" : (id_ == 1 ? "QUICKSILVER BULLET" : (id_ == 2 ? "ANTIDOTE" : (id_ == 3 ? "SEDATIVE" : (id_ == 4 ? "PEBBLES X5" : (id_ == 5 ? "MOLOTOV COCKTAIL" : (id_ == 6 ? "FIRE PAPER" : (id_ == 7 ? "BOLT PAPER" : (id_ == 8 ? "THROWING KNIFE" : (id_ == 9 ? "HUNTERS MARK" : (id_ < 0 ? "LEAVE" : (id_ >= 300 ? ATT_BODY_N[id_ - 300] : (id_ >= 200 ? ATT_HAT_N[id_ - 200] : WPN[id_ - 100].name)))))))))))), px + (id_ >= 0 ? 50 : 8), y, 22.0f, cr, cg, cb, 1.0f, 1);
             if (id_ >= 0) ic_shop(id_, px + 6, y - 7, 36);      // shop_icons
             if (id_ >= 0) { if (id_ < 10) snprintf(b_, sizeof b_, "HELD %d   %d", g_shop_held[id_], cost_); else if (own_) snprintf(b_, sizeof b_, "OWNED"); else if (g_gift || (id_ >= 100 && id_ < 200 && cost_ == 0)) snprintf(b_, sizeof b_, "FREE"); else snprintf(b_, sizeof b_, "%d", cost_); float vw = mn_fa(b_, 0, 0, 20.0f, 0, 0, 0, 0, 0); int can_ = id_ >= 100 ? (!own_ && (g_gift || echoes >= cost_)) : echoes >= cost_; mn_fa(b_, px + gw - vw, y + 2, 20.0f, can_ ? cr : 0.9f, can_ ? cg : 0.4f, can_ ? cb : 0.35f, 1.0f, 1); } }
-        if (g_shop_sel < n_ && ids_[g_shop_sel] >= 100 && ids_[g_shop_sel] < 200) { const char *d_ = WPN[ids_[g_shop_sel] - 100].desc; mn_lines(d_, px + 8, py + 100.0f + vis_ * 44.0f + 6.0f, 14.0f, 17.0f, gw - 16.0f); }
+        if (g_shop_sel < n_ && ids_[g_shop_sel] >= 100 && ids_[g_shop_sel] < 200) { const char *d_ = WPN[ids_[g_shop_sel] - 100].desc; mn_lines(d_, px + 8, py + 100.0f + vis_ * 44.0f + 6.0f, 14.0f, 17.0f, gw - 16.0f, 150.0f); }
         mn_footer(px, Hh, "{D-PAD UP}{D-PAD DOWN}  MOVE      X  BUY      O  LEAVE");
     }
     if (g_up_ui) {      // up_ui: Gehrman's menu / the weapon upgrade list
@@ -115,31 +128,9 @@ static void draw_hud(float hpf, float stf, float dt, int vials, int bullets, int
             mn_footer(px, Hh, "{D-PAD UP}{D-PAD DOWN}  MOVE      {D-PAD LEFT}{D-PAD RIGHT}  CHANGE      X  ADD / CONFIRM      O  BACK");
         }
     }
-    if (g_dlg_open && g_dlg_n > 0) {      // eileen_npc: dialogue box
-        glDisable(GL_TEXTURE_2D);
-        float sw_ = RES_W / hud_k, sh_ = RES_H / hud_k, pw = sw_ - 100.0f, ph = 136.0f, px = 50.0f, py = sh_ - ph - 34.0f;
-        hud_rect(px * hud_k, py * hud_k, pw * hud_k, ph * hud_k, 0, 0, 0, 0.82f);
-        fa_run(g_dlg_spk[g_dlg_i] ? g_dlg_spk[g_dlg_i] : g_dlg_name, px + 22.0f, py + 12.0f, 20.0f, 0.9f, 0.8f, 0.55f, 1.0f, 1);
-        const char *p_ = g_dlg[g_dlg_i]; char ln[200]; float ly = py + 46.0f; int guard = 0;
-        while (*p_ && guard++ < 6) {
-            int len = 0, pos = 0;
-            for (;;) {      // the longest run of whole words that still fits the box
-                const char *q = p_ + pos; while (*q && *q != ' ') q++;
-                int end = (int)(q - p_); if (end > 190) end = 190;
-                char t_[200]; memcpy(t_, p_, end); t_[end] = 0;
-                if (len > 0 && fb_run(t_, 0, 0, 21.0f, 1, 1, 1, 1, 0) > pw - 50.0f) break;
-                len = end; if (!*q) break; pos = end + 1;
-            }
-            memcpy(ln, p_, len); ln[len] = 0;
-            fb_run(ln, px + 22.0f, ly, 21.0f, 0.95f, 0.92f, 0.82f, 1.0f, 1); ly += 32.0f;
-            p_ += len; while (*p_ == ' ') p_++;
-        }
-        if (GL_ASK) fb_run("{X}  Help her        {O}  Refuse", px + 22.0f, py + ph - 38.0f, 18.0f, 0.95f, 0.85f, 0.6f, 1.0f, 1);
-        else { float pu = 0.6f + 0.4f * sinf(tsec_hud * 6.0f); fb_run(g_dlg_i + 1 < g_dlg_n ? ">" : "{X}", px + pw - 40.0f, py + ph - 38.0f, 18.0f, pu, pu, pu * 0.8f, 1.0f, 1); }
-        glDisable(GL_TEXTURE_2D);
-    }
+    if (g_dlg_open && g_dlg_n > 0) dlg_draw();
     if (g_wm_open) {      // tombstone menu, laid out like the title menu: the title picture dimmed behind it, a plain serif list, a faint light bar that slides to the picked entry
-        float sw_ = RES_W / hud_k, sh_ = RES_H / hud_k; const int vis = 9; const float rowh = 30.0f, cap = 17.0f;
+        float sw_ = RES_W / hud_k, sh_ = RES_H / hud_k; const int vis = 9; const float cap = ts(17.0f), rowh = cap + 13.0f;
         int top = g_wm_sel - vis / 2; if (top > g_wm_n - vis) top = g_wm_n - vis; if (top < 0) top = 0;
         glEnable(GL_TEXTURE_2D); glEnableClientState(GL_TEXTURE_COORD_ARRAY);
 glDisable(GL_TEXTURE_2D); hud_rect(0, 0, (float)RES_W, (float)RES_H, 0.0f, 0.0f, 0.0f, 0.72f); glEnable(GL_TEXTURE_2D);
@@ -159,13 +150,13 @@ glDisable(GL_TEXTURE_2D); hud_rect(0, 0, (float)RES_W, (float)RES_H, 0.0f, 0.0f,
             fb_run(t, sw_ * 0.5f - tw_ * 0.5f + 1.0f, ry + 1.0f, cap, 0.0f, 0.0f, 0.0f, 0.7f, 1);
             if (on) fb_run(t, sw_ * 0.5f - tw_ * 0.5f, ry, cap, 1.0f, 0.97f, 0.86f, 1.0f, 1); else fb_run(t, sw_ * 0.5f - tw_ * 0.5f, ry, cap, 0.72f, 0.7f, 0.66f, 0.9f, 1);
         }
-        if (g_lampoff_t > 0.0f) { const char *m_ = "the lamp isn't functional for now"; float mw_ = fb_run(m_, 0, 0, 20.0f, 0, 0, 0, 0, 0), al_ = g_lampoff_t < 0.5f ? g_lampoff_t / 0.5f : 1.0f; fb_run(m_, sw_ * 0.5f - mw_ * 0.5f + 1.0f, sh_ - 112.0f, 20.0f, 0.0f, 0.0f, 0.0f, 0.8f * al_, 1); fb_run(m_, sw_ * 0.5f - mw_ * 0.5f, sh_ - 113.0f, 20.0f, 0.96f, 0.82f, 0.5f, al_, 1); }
-        { const char *h_ = g_wm_mode ? "{D-PAD UP}{D-PAD DOWN}  Move      {X}  Select      {O}  Back" : "{D-PAD UP}{D-PAD DOWN}  Move      {X}  Travel      {O}  Back"; float hw_ = fb_run(h_, 0, 0, 12.0f, 0, 0, 0, 0, 0); fb_run(h_, sw_ * 0.5f - hw_ * 0.5f, sh_ - 40.0f, 12.0f, 0.75f, 0.75f, 0.78f, 0.6f, 1); }
+        if (g_lampoff_t > 0.0f) { const char *m_ = "the lamp isn't functional for now"; float mw_ = fb_run(m_, 0, 0, ts(20.0f), 0, 0, 0, 0, 0), al_ = g_lampoff_t < 0.5f ? g_lampoff_t / 0.5f : 1.0f; fb_run(m_, sw_ * 0.5f - mw_ * 0.5f + 1.0f, sh_ - 112.0f, ts(20.0f), 0.0f, 0.0f, 0.0f, 0.8f * al_, 1); fb_run(m_, sw_ * 0.5f - mw_ * 0.5f, sh_ - 113.0f, ts(20.0f), 0.96f, 0.82f, 0.5f, al_, 1); }
+        { const char *h_ = g_wm_mode ? "{D-PAD UP}{D-PAD DOWN}  Move      {X}  Select      {O}  Back" : "{D-PAD UP}{D-PAD DOWN}  Move      {X}  Travel      {O}  Back"; mn_hint(h_, sw_, sh_ - 40.0f); }
         glDisable(GL_TEXTURE_2D);
     }
     if ((g_prompt_x || g_prompt) && !g_wm_open && !g_inv_open && !g_dlg_open && !g_doll_ui && !g_gh_ui && !g_shop_ui && !g_up_ui && !g_lamp_ui && !g_store_ui && ui_ok && ui_get("T_FaceButtonCross")) {      // pick-up hint: the original Cross button art
         glEnable(GL_TEXTURE_2D); glEnableClientState(GL_TEXTURE_COORD_ARRAY);
-        float sz = 64.0f, pulse = 0.75f + 0.25f * sinf(tsec_hud * 6.0f), cxp = RES_W / hud_k * 0.5f;
+        float sz = ts(64.0f), pulse = 0.75f + 0.25f * sinf(tsec_hud * 6.0f), cxp = RES_W / hud_k * 0.5f;
         ui_quad("T_FaceButtonCross", cxp - sz * 0.5f, RES_H / hud_k * 0.76f, sz, sz, 1.0f, pulse, pulse, pulse, 1.0f);
     }
     const UiTex *pbt = NULL;           // (the interact hint is the Cross button now)

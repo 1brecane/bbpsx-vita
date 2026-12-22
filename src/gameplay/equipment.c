@@ -9,10 +9,10 @@ static char g_stat_l[7][24], g_stat_v[7][40], g_sys_txt[48][32]; static int g_me
 #define INV_TABS 6      /* inv_categories: the bag is sorted under the game's own six category icons */
 #define INV_COLS 6
 static int g_sys_pg = 0;      /* adv_display: 0 = the System menu, 1 = Advanced display settings (the display rows that were crowding the menu) */
-#define SYS_N0 11
+#define SYS_N0 13
 #define SYS_N1 14
 #define SYS_N2 7
-static const int SYS_MAP0[SYS_N0] = { 0, 36, 32, 20, 27, 28, 29, 23, 37, 31, 17 };      /* (the EDITORS page, row 42, is hidden: put 42 back before 17 and SYS_N0 to 12 to bring it back) */      /* RESUME, CRT STYLE, FPS CAP, 3D RESOLUTION, the three volumes, RIGHT STICK Y, ADVANCED DISPLAY, RESET GRAPHICS, EXIT */
+static const int SYS_MAP0[SYS_N0] = { 0, 45, 46, 36, 32, 20, 27, 28, 29, 23, 37, 31, 17 };      /* (the EDITORS page, row 42, is hidden: put 42 back before 17 and SYS_N0 to 14 to bring it back) */      /* RESUME, TEXT SIZE, LANGUAGE, CRT STYLE, FPS CAP, 3D RESOLUTION, the three volumes, RIGHT STICK Y, ADVANCED DISPLAY, RESET GRAPHICS, EXIT */
 static const int SYS_MAP1[SYS_N1] = { 41, 8, 22, 16, 18, 38, 39, 40, 19, 21, 24, 34, 33, 31 };      /* BACK, FOG, FOG CLOSENESS, SCANLINES, CRT VIGNETTE, PHOSPHOR MASK, SCREEN FRAME, SIGNAL NOISE, LIGHTING, AMBIENT LIGHT, DARKNESS, AUTO RESOLUTION, MOTION BLUR, RESET GRAPHICS */
 static const int SYS_MAP2[SYS_N2] = { 41, 30, 15, 43, 44, 13, 14 };      /* editors_page: BACK, MAP (TEXTURE) EDITOR, PANEL EDITOR, OBJECT EDITOR, ENEMY PLACER, DOOR TINT, NEAREST DOOR TINT */
 #define SYS_N (g_sys_pg == 2 ? SYS_N2 : g_sys_pg ? SYS_N1 : SYS_N0)

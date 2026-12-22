@@ -12,6 +12,8 @@
 #include <psp2/audioout.h>
 #include <psp2/power.h>
 #include <psp2/appmgr.h>
+#include <psp2/apputil.h>
+#include <psp2/system_param.h>
 #include <psp2/io/stat.h>
 #include <malloc.h>
 #include <psp2/kernel/threadmgr.h>
@@ -50,6 +52,7 @@
 #include "actors/hunter_skin.c"
 #include "ui/hud_base.c"
 #include "tables/font_atlas.c"
+#include "ui/lang.c"
 #include "ui/text.c"
 #include "tables/big_titles.c"
 #include "ui/boss_hud.c"
@@ -117,6 +120,7 @@ int main(void) {
     sceIoMkdir("ux0:data", 0777); sceIoMkdir("ux0:data/bbpsx", 0777); sceIoMkdir("ux0:data/bbpsx/snd", 0777);      // a fresh install has no data folder yet: the saves need it
     float projM[16];
     load_config();
+    lang_load();
     vglInitExtended(0x800000, RES_W, RES_H, 0x1000000, SCE_GXM_MULTISAMPLE_NONE);
     g_crackdbg = file_exists_("ux0:data/bbpsx/crackdbg.txt");
     { FILE *cf2_ = fopen("ux0:data/bbpsx/crt.txt", "r"); if (cf2_) { int v_; if (fscanf(cf2_, "%d", &v_) == 1 && v_ >= 0 && v_ <= 31) g_crt = v_; fclose(cf2_); } }
@@ -609,6 +613,7 @@ int main(void) {
               snprintf(g_sys_txt[26], 32, ng_bosses() < 5 ? "NEW GAME PLUS  %d OF 5 BOSSES" : (g_ng_conf ? "NEW GAME PLUS  X AGAIN" : "NEW GAME PLUS  CYCLE %d"), ng_bosses() < 5 ? ng_bosses() : g_ng + 1); snprintf(g_sys_txt[0], 32, "RESUME"); snprintf(g_sys_txt[1], 32, "REST  REFILL AND RESPAWN"); snprintf(g_sys_txt[2], 32, "RETURN TO SPAWN");
               snprintf(g_sys_txt[3], 32, "NPC  RESET INTERACTIONS"); snprintf(g_sys_txt[4], 32, "NPC  NEXT STAGE (NOW %d)", g_gas_dead ? 2 : 1);
               { static const char *N_[7] = { "WEREWOLF", "RABID DOG", "TROLL", "DOG RAT", "CROW DOG", "GIANT PIG", "WERE PIG" }; static const int T_[7] = { 5, 6, 7, 12, 14, 15, 16 }; snprintf(g_sys_txt[25], 32, "DEBUG SPAWN  %s%s  <>", N_[g_dbg_ty], en_have[T_[g_dbg_ty]] ? "" : " (NOT LOADED)"); } snprintf(g_sys_txt[31], 32, g_rst_conf ? "PRESS X AGAIN TO RESET" : "RESET GRAPHICS TO DEFAULT"); snprintf(g_sys_txt[30], 32, "TEXTURE EDITOR  %s", g_te_on ? "ON" : "OFF"); snprintf(g_sys_txt[5], 32, "FREE DOORS  %s", g_doors_free ? "ON" : "OFF"); snprintf(g_sys_txt[6], 32, "VERTEX SNAP  %s", snap_on ? "ON" : "OFF"); snprintf(g_sys_txt[7], 32, "PS1 SHADER  %s", use_ps1 ? "ON" : "OFF"); snprintf(g_sys_txt[8], 32, "FOG  %s  DIST %d  <>", g_fog_on ? "ON" : "OFF", (int)(g_fog_end + 0.5f)); snprintf(g_sys_txt[9], 32, "DEBUG  BOSSES ALL ALIVE"); snprintf(g_sys_txt[10], 32, "DEBUG  BOSSES ALL DEAD"); snprintf(g_sys_txt[11], 32, "LEFT HANDED  %s", g_lefty ? "ON" : "OFF"); snprintf(g_sys_txt[12], 32, "DEBUG  FREE CAM  %s", flying ? "ON" : "OFF"); snprintf(g_sys_txt[13], 32, "DEBUG  DOOR TINT  %s", g_ldr_tint ? "ON" : "OFF"); { int ni_ = ldr_nearest(flying ? fly_x : pl.x, flying ? fly_y : pl.y); snprintf(g_sys_txt[14], 32, "DEBUG  NEAREST DOOR TINT  %s", ni_ < 0 ? "NONE" : (ld_dis[ni_] ? "OFF" : "ON")); } snprintf(g_sys_txt[15], 32, "PANEL EDITOR  %s", g_pe_on ? "ON" : "OFF"); snprintf(g_sys_txt[16], 32, "SCANLINES  %s", (g_crt & 1) ? "ON" : "OFF"); snprintf(g_sys_txt[18], 32, "CRT VIGNETTE AND BAND  %s", (g_crt & 2) ? "ON" : "OFF"); snprintf(g_sys_txt[36], 32, "CRT STYLE  %s  <>", g_crt == 0 ? "OFF" : (g_crt == 3 ? "BASIC" : (g_crt == 31 ? "FULL" : "CUSTOM"))); snprintf(g_sys_txt[37], 32, "ADVANCED DISPLAY SETTINGS"); snprintf(g_sys_txt[42], 32, "EDITORS"); snprintf(g_sys_txt[43], 32, "OBJECT EDITOR  %s", g_oe_on ? "ON" : "OFF"); snprintf(g_sys_txt[44], 32, "ENEMY PLACER  %s", g_ep_on ? "ON" : "OFF"); snprintf(g_sys_txt[38], 32, "PHOSPHOR MASK  %s", (g_crt & 4) ? "ON" : "OFF"); snprintf(g_sys_txt[39], 32, "SCREEN FRAME AND GLARE  %s", (g_crt & 8) ? "ON" : "OFF"); snprintf(g_sys_txt[40], 32, "SIGNAL NOISE  %s", (g_crt & 16) ? "ON" : "OFF"); snprintf(g_sys_txt[41], 32, "BACK"); snprintf(g_sys_txt[19], 32, "LIGHTING  %s", !g_lit_okv ? "UNAVAILABLE" : (g_lit_user ? "ON" : "OFF")); snprintf(g_sys_txt[10], 32, "DEBUG  GEHRMAN FIGHT"); snprintf(g_sys_txt[17], 32, g_sys_conf ? "PRESS X AGAIN TO EXIT" : "EXIT TO MAIN MENU"); if (g_lowfb) snprintf(g_sys_txt[20], 32, "3D RESOLUTION  %dX%d  <>", g_r3w, g_r3h); else snprintf(g_sys_txt[20], 32, "3D RESOLUTION  SET PS1HUD"); if (g_lit_okv) snprintf(g_sys_txt[21], 32, "AMBIENT LIGHT  %d  <>", (int)(g_lit_amb * 100.0f + 0.5f)); else snprintf(g_sys_txt[21], 32, "AMBIENT LIGHT  UNAVAILABLE"); snprintf(g_sys_txt[22], 32, "FOG CLOSENESS  %d%%  <>", (int)(g_fog_k * 100.0f + 0.5f)); snprintf(g_sys_txt[24], 32, "DARKNESS  %d%%  <>", (int)(g_dark * 100.0f + 0.5f)); snprintf(g_sys_txt[27], 32, "SOUND VOLUME  %d%%  <>", g_vlm_pc[0]); snprintf(g_sys_txt[28], 32, "BACKGROUND VOLUME  %d%%  <>", g_vlm_pc[1]); snprintf(g_sys_txt[29], 32, "VOICE VOLUME  %d%%  <>", g_vlm_pc[2]); snprintf(g_sys_txt[23], 32, "RIGHT STICK Y  %s", g_noy ? "OFF" : "ON"); snprintf(g_sys_txt[32], 32, "FPS CAP  %d  <>", g_fps_cap); snprintf(g_sys_txt[33], 32, "MOTION BLUR  %s  <>", MB_NAMES[g_mb_lvl]); snprintf(g_sys_txt[35], 32, "OBJECT BLUR  %s  <>", g_ob_bad ? "UNAVAILABLE" : OB_NAMES[g_ob_lvl]); snprintf(g_sys_txt[34], 32, "AUTO RESOLUTION  %s", g_ares_on ? "ON" : "OFF"); }
+            snprintf(g_sys_txt[45], 32, "TEXT SIZE  %s  <>", TXT_NAMES[g_txt_i]); snprintf(g_sys_txt[46], 32, "LANGUAGE  %s  <>", g_lang ? "ITALIANO" : "ENGLISH");
             if (p0 & SCE_CTRL_START) g_inv_open = 0;
             else if (g_mn_scr == 0) {
                 if ((p0 & SCE_CTRL_LEFT) && g_mn_col > 0) g_mn_col--;
@@ -650,6 +655,8 @@ int main(void) {
             } else {
                 if ((p0 & SCE_CTRL_UP) && g_sys_sel > 0) { g_sys_sel--; g_sys_conf = 0; g_rst_conf = 0; }
                 if ((p0 & SCE_CTRL_DOWN) && g_sys_sel < SYS_N - 1) { g_sys_sel++; g_sys_conf = 0; g_ng_conf = 0; g_rst_conf = 0; }
+                if (SYS_MAP[g_sys_sel] == 45 && (p0 & (SCE_CTRL_LEFT | SCE_CTRL_RIGHT | SCE_CTRL_CROSS))) { g_txt_i = (g_txt_i + ((p0 & SCE_CTRL_LEFT) ? 2 : 1)) % 3; txt_save(); }
+                if (SYS_MAP[g_sys_sel] == 46 && (p0 & (SCE_CTRL_LEFT | SCE_CTRL_RIGHT | SCE_CTRL_CROSS))) { g_lang = !g_lang; lang_save(); }
                 if (SYS_MAP[g_sys_sel] == 21 && g_lit_okv && (p0 & (SCE_CTRL_LEFT | SCE_CTRL_RIGHT))) { float a_ = g_lit_amb + ((p0 & SCE_CTRL_RIGHT) ? 0.1f : -0.1f); if (a_ < 0.3f) a_ = 0.3f; if (a_ > 1.3f) a_ = 1.3f; g_lit_amb = a_; FILE *lf_ = fopen("ux0:data/bbpsx/light_amb.txt", "w"); if (lf_) { fprintf(lf_, "%.2f\n", a_); fclose(lf_); } }      /* ambient light: lower = darker shadows, lamps and fires still light up */
                 if (SYS_MAP[g_sys_sel] >= 27 && SYS_MAP[g_sys_sel] <= 29 && (p0 & (SCE_CTRL_LEFT | SCE_CTRL_RIGHT))) { int k_ = SYS_MAP[g_sys_sel] - 27; vol_set(k_, g_vlm_pc[k_] + ((p0 & SCE_CTRL_RIGHT) ? 10 : -10)); vol_save(); if (k_ == 0) snd_play(S_PICKUP, 0.8f); else if (k_ == 2) snd_play(S_PLAYER_HURT, 0.8f); }
                 if (SYS_MAP[g_sys_sel] == 24 && (p0 & (SCE_CTRL_LEFT | SCE_CTRL_RIGHT))) { float d_ = g_dark + ((p0 & SCE_CTRL_RIGHT) ? 0.05f : -0.05f); if (d_ < 0.0f) d_ = 0.0f; if (d_ > 0.7f) d_ = 0.7f; g_dark = d_; FILE *df_ = fopen("ux0:data/bbpsx/dark.txt", "w"); if (df_) { fprintf(df_, "%.2f\n", d_); fclose(df_); } }
@@ -666,9 +673,10 @@ int main(void) {
                 }
                 if (p0 & SCE_CTRL_CROSS) {
                     if (SYS_MAP[g_sys_sel] == 0) g_inv_open = 0;
+                    else if (SYS_MAP[g_sys_sel] == 45 || SYS_MAP[g_sys_sel] == 46) { }      // text size, language: done above
                     else if (SYS_MAP[g_sys_sel] == 36) crt_style_step(1);
                     else if (SYS_MAP[g_sys_sel] == 37) { g_sys_pg = 1; g_sys_sel = 0; g_sys_conf = 0; g_rst_conf = 0; }
-                    else if (SYS_MAP[g_sys_sel] == 41) { g_sys_sel = g_sys_pg == 2 ? 10 : 8; g_sys_pg = 0; g_sys_conf = 0; }
+                    else if (SYS_MAP[g_sys_sel] == 41) { g_sys_sel = g_sys_pg == 2 ? 12 : 10; g_sys_pg = 0; g_sys_conf = 0; }
                     else if (SYS_MAP[g_sys_sel] == 42) { g_sys_pg = 2; g_sys_sel = 1; g_sys_conf = 0; g_rst_conf = 0; }      /* editors_page */
                     else if (SYS_MAP[g_sys_sel] >= 38 && SYS_MAP[g_sys_sel] <= 40) { g_crt ^= 4 << (SYS_MAP[g_sys_sel] - 38 == 0 ? 0 : (SYS_MAP[g_sys_sel] - 38 == 1 ? 1 : 2)); crt_save(); }
                     else if (SYS_MAP[g_sys_sel] == 1) { g_menu_rest = 1; g_inv_open = 0; snd_play(S_LANTERN, 0.8f); }
@@ -749,7 +757,7 @@ int main(void) {
                     else if (SYS_MAP[g_sys_sel] == 23) { g_noy = !g_noy; FILE *nf_ = fopen("ux0:data/bbpsx/stick_noy.txt", "w"); if (nf_) { fprintf(nf_, "%d\n", g_noy); fclose(nf_); } say(g_noy ? "STICK Y OFF" : "STICK Y ON"); }
                     else if (g_sys_conf) g_menu_quit = 1; else g_sys_conf = 1;
                 }
-                if (p0 & SCE_CTRL_CIRCLE) { if (g_sys_pg) { g_sys_sel = g_sys_pg == 2 ? 10 : 8; g_sys_pg = 0; g_sys_conf = 0; } else { g_mn_scr = 0; g_sys_conf = 0; } }      /* adv_display: O leaves the advanced page first */
+                if (p0 & SCE_CTRL_CIRCLE) { if (g_sys_pg) { g_sys_sel = g_sys_pg == 2 ? 12 : 10; g_sys_pg = 0; g_sys_conf = 0; } else { g_mn_scr = 0; g_sys_conf = 0; } }      /* adv_display: O leaves the advanced page first */
             }
             pad.buttons = 0; pad.lx = pad.ly = pad.rx = pad.ry = 128; wm_mask = 1;
         } else if (ok && dead_t < 0.0f && fade_st == 0 && ((pad.buttons & ~prev_buttons) & SCE_CTRL_START)) {      // START opens the menu
