@@ -104,14 +104,16 @@ static void tri_normal(const float *t, float *n) {
 static int cw_raycast(const ColWorld *w, const float *o, const float *d, float maxt, float *tout) {
     if (!w->ntris) return 0;
     int hit = 0; float best = maxt;
-    float step = w->cell * 0.5f;
-    int nsteps = (int)(maxt / step) + 2;
-    int lastc = -1;
-    for (int s = 0; s <= nsteps; s++) {
-        float t = s * step; if (t > maxt) t = maxt;
-        int c = cw_celly(w, o[1] + d[1] * t) * w->gw + cw_cellx(w, o[0] + d[0] * t);
-        if (c == lastc) { if (t >= maxt) break; continue; }
-        lastc = c;
+    // walk the grid cell by cell along the ray (none is skipped, not even where it only cuts a corner)
+    float gx = (o[0] - w->minx) / w->cell, gy = (o[1] - w->miny) / w->cell;
+    int ix = (int)floorf(gx), iy = (int)floorf(gy), sx = d[0] > 0.0f ? 1 : -1, sy = d[1] > 0.0f ? 1 : -1;
+    float dtx = fabsf(d[0]) > 1e-9f ? w->cell / fabsf(d[0]) : 1e30f, dty = fabsf(d[1]) > 1e-9f ? w->cell / fabsf(d[1]) : 1e30f;      // ray length per cell
+    float tx = dtx < 1e30f ? (d[0] > 0.0f ? (float)(ix + 1) - gx : gx - (float)ix) * dtx : 1e30f;                                   // where it enters the next column / row
+    float ty = dty < 1e30f ? (d[1] > 0.0f ? (float)(iy + 1) - gy : gy - (float)iy) * dty : 1e30f;
+    float t = 0.0f; int lastc = -1;
+    for (int guard = 2 * (int)(maxt / w->cell) + 8; guard > 0; guard--) {
+        int cx = ix < 0 ? 0 : (ix >= w->gw ? w->gw - 1 : ix), cy = iy < 0 ? 0 : (iy >= w->gh ? w->gh - 1 : iy), c = cy * w->gw + cx;
+        if (c != lastc)
         for (int k = w->cellStart[c]; k < w->cellStart[c+1]; k++) {
             const float *v = w->tris[w->items[k]].v;
             float e1[3] = {v[3]-v[0], v[4]-v[1], v[5]-v[2]}, e2[3] = {v[6]-v[0], v[7]-v[1], v[8]-v[2]};
@@ -128,7 +130,9 @@ static int cw_raycast(const ColWorld *w, const float *o, const float *d, float m
             float th = (e2[0]*q[0] + e2[1]*q[1] + e2[2]*q[2]) * inv;
             if (th > 0.0f && th < best) { best = th; hit = 1; }
         }
-        if (t >= maxt) break;
+        lastc = c;
+        if (tx < ty) { t = tx; tx += dtx; ix += sx; } else { t = ty; ty += dty; iy += sy; }
+        if (t > best + 1e-3f) break;      // the next cell starts beyond the nearest hit (or the end of the ray)
     }
     if (hit) *tout = best;
     return hit;
