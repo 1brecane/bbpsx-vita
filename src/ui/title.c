@@ -48,8 +48,10 @@ static void title_draw(const char **items, int n, int sel, float fade, const cha
         char tc_[96]; mn_tc(items[i], tc_, sizeof tc_);
         float tw_ = fb_run(tc_, 0, 0, cap_, 0, 0, 0, 0, 0);
         if (on) {      // the picked entry: brighter words with a faint light bar behind them that slides from entry to entry
-            static float sel_w = 0.0f, sel_y = 0.0f; float bw_ = tw_ + 60.0f;
-            if (sel_w <= 0.0f || fabsf(sel_y - y) > 200.0f) { sel_w = bw_; sel_y = y; } else { sel_w += (bw_ - sel_w) * 0.35f; sel_y += (y - sel_y) * 0.35f; }
+            static float sel_w = 0.0f, sel_y = 0.0f; static uint32_t sel_list = 0; float bw_ = tw_ + 60.0f;
+            uint32_t list = 2166136261u; for (int k = 0; k < n; k++) for (const char *c = items[k]; ; c++) { list = (list ^ (uint8_t)*c) * 16777619u; if (!*c) break; }
+            const int fresh = list != sel_list; sel_list = list;      // another list: straight onto its entry (the loading page is only drawn twice, the bar would stop halfway)
+            if (fresh || sel_w <= 0.0f || fabsf(sel_y - y) > 200.0f) { sel_w = bw_; sel_y = y; } else { sel_w += (bw_ - sel_w) * 0.35f; sel_y += (y - sel_y) * 0.35f; }
             glDisable(GL_TEXTURE_2D);
             hud_rect(RES_W * 0.5f - sel_w * 0.5f, sel_y - 6.0f, sel_w, cap_ + 12.0f, 0.85f, 0.78f, 0.6f, 0.13f * fade);
             hud_rect(RES_W * 0.5f - sel_w * 0.5f, sel_y - 6.0f, sel_w, 1.0f, 0.9f, 0.84f, 0.66f, 0.35f * fade); hud_rect(RES_W * 0.5f - sel_w * 0.5f, sel_y + cap_ + 5.0f, sel_w, 1.0f, 0.9f, 0.84f, 0.66f, 0.35f * fade);
