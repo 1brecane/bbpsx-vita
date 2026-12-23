@@ -61,7 +61,10 @@
 #include "tables/big_titles.c"
 #include "ui/boss_hud.c"
 #include "ui/icons.c"
+#include "ui/system.c"
+#include "ui/style.c"
 #include "ui/menu.c"
+#include "ui/pause.c"
 #include "ui/hud.c"
 #include "core/math_config.c"
 #include "render/character_draw.c"
@@ -112,7 +115,6 @@
 #include "world/doors.c"
 #include "world/sky.c"
 #include "world/map_load.c"
-#include "ui/system.c"
 #include "ui/splash.c"
 #include "ui/title.c"
 #include "ui/death.c"
@@ -610,7 +612,7 @@ int main(void) {
             }
             pad.buttons = 0; pad.lx = pad.ly = pad.rx = pad.ry = 128; wm_mask = 1;
         } else if (g_inv_open) {      // START menu: the world keeps running (no pause), you just stand still
-            unsigned p0 = pad.buttons & ~prev_buttons;
+            unsigned p0 = (pad.buttons & ~prev_buttons) | inv_touch(vials, bullets);
             static const int NC_[4] = { 3, 4, 2, 6 };
             { int k = 0; snprintf(g_stat_l[k], 24, "HEALTH"); snprintf(g_stat_v[k++], 40, "%d / %d", (int)(hp + 0.5f), (int)HP_MAX);
               snprintf(g_stat_l[k], 24, "STAMINA"); snprintf(g_stat_v[k++], 40, "%d", (int)STAM_MAX);
@@ -771,7 +773,7 @@ int main(void) {
             }
             pad.buttons = 0; pad.lx = pad.ly = pad.rx = pad.ry = 128; wm_mask = 1;
         } else if (ok && dead_t < 0.0f && fade_st == 0 && ((pad.buttons & ~prev_buttons) & SCE_CTRL_START)) {      // START opens the menu
-            quick_ready(); g_inv_open = 1; g_mn_scr = 0; g_mn_row = 0; g_mn_col = 0; g_mn_assign = -1; g_sys_conf = 0;
+            quick_ready(); touch_reset(); g_inv_open = 1; g_mn_scr = 0; g_mn_row = 1; g_mn_col = 0; g_mn_assign = -1; g_sys_conf = 0;
         }
         if (dead_t >= 0.0f || fade_st != 0) g_inv_open = 0;
         static unsigned ui_eat_ = 0; unsigned ui_old_ = ui_eat_;      /* ui_eat: a button held while a menu or box was open stays dead after it closes until it is let go (R1 tab switching must not swing, Circle closing must not roll) */
@@ -1021,6 +1023,7 @@ int main(void) {
                 if (!ft_flicked && ft_t < 0.35f && ddx * ddx + ddy * ddy < 60.0f * 60.0f) tap = 1;
             }
         }
+        if (wm_mask) { tap = flick = flickv = 0; ft_flicked = 1; }      // the finger was for the menu, even if it is lifted after the menu has closed
         // --- lock-on: tap the front screen to toggle it; flick left / right (or flick the right stick) to switch target
         float rxv = dz(pad.rx), ryv = dz(pad.ry);
         int locked = 0; float lock_ang = 0.0f, lock_d = 0.0f;

@@ -176,7 +176,7 @@ glDisable(GL_TEXTURE_2D); hud_rect(0, 0, (float)RES_W, (float)RES_H, 0.0f, 0.0f,
         hud_rect(cx - 0.5f*a, cy + 0.5f*a, a, a, 0.95f * pulse, 0.9f * pulse, 0.75f * pulse, 1);
     }
 
-    int menu_up = g_gh_ui || g_doll_ui || g_shop_ui || g_up_ui || g_lamp_ui || g_store_ui; g_hud_menu = menu_up;      // hud_hide: while the Doll's, the shop's, the workbench's or the lantern's menu is open the normal HUD is hidden
+    int menu_up = g_inv_open || g_gh_ui || g_doll_ui || g_shop_ui || g_up_ui || g_lamp_ui || g_store_ui; g_hud_menu = menu_up;      // hud_hide: while the START menu, the Doll's, the shop's, the workbench's or the lantern's menu is open the normal HUD is hidden
     if (menu_up) { glDisable(GL_TEXTURE_2D); }
     else if (ui_ok) {
         glEnable(GL_TEXTURE_2D); glEnableClientState(GL_TEXTURE_COORD_ARRAY);

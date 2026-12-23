@@ -1,5 +1,5 @@
 """Draw the picture behind the title menu's pages, Yharnam at night (menuback.bin: u16 width, u16 height, RGBA). Drawn from nothing: no game files needed.
-  python3 tools/make_menu_back.py [OUT_FILE]      (default src/sce_sys/menuback.bin, which CMake packs in the VPK)"""
+  python3 tools/make_menu_back.py [OUT_FILE [PICTURE.png]]      (default src/sce_sys/menuback.bin, which CMake packs in the VPK; PICTURE.png = the same view, not darkened)"""
 import os,sys,math,random,struct
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter,ImageChops
@@ -89,6 +89,7 @@ b=np.asarray(ro.filter(ImageFilter.GaussianBlur(16)),float)/255; b2=np.asarray(r
 A+=b[...,None]*np.array([20,95,66])+b2[...,None]*np.array([22,84,66])
 # haze along the bottom
 f=np.clip((yy-430)/114,0,1)[...,None]*.35; A=A*(1-f)+np.array([20,23,32])*f
+if len(sys.argv)>2: Image.fromarray(np.clip(A,0,255).astype('uint8')).save(sys.argv[2])      # the same picture before it is darkened: make_livearea.py uses it
 A*=1-.88*np.clip(1-xx/620,0,1)[...,None]**.8      # darker towards the left, where the text goes
 im=Image.fromarray(np.clip(A+rng.normal(0,1.2,(H,W,1)),0,255).astype('uint8')).convert('RGBA')
 os.makedirs(os.path.dirname(os.path.abspath(out)),exist_ok=True); open(out,'wb').write(struct.pack('<2H',W,H)+im.tobytes()); print('wrote',os.path.normpath(out),im.size)

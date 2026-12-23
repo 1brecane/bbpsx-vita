@@ -1,4 +1,5 @@
 // ui/system.c: the Vita's side of the menus: fingers on the front screen, and the system's own yes / no window
+static void maplog(const char *fmt, const char *a, const char *b);
 typedef struct { int down, moved, tap; float x, y, x0, y0, dy; } Touch;      // screen pixels; tap = lifted this frame without having slid; dy = how far it slid this frame
 static Touch g_tch; static int g_tch_wait = 1;      // g_tch_wait: a finger that was already down when the menu opened does nothing until it is lifted
 static void touch_reset(void) { memset(&g_tch, 0, sizeof g_tch); g_tch_wait = 1; }
@@ -14,8 +15,9 @@ static void touch_poll(void) {
 }
 // what can be touched on the page being drawn: each page lists its places again every frame
 typedef struct { float x, y, w, h; int id; } Hit;
-static Hit g_hit[24]; static int g_nhit;
-static void hit_add(int id, float x, float y, float w, float h) { if (g_nhit < 24) g_hit[g_nhit++] = (Hit){ x, y, w, h, id }; }
+#define HIT_MAX 48
+static Hit g_hit[HIT_MAX]; static int g_nhit;
+static void hit_add(int id, float x, float y, float w, float h) { if (g_nhit < HIT_MAX) g_hit[g_nhit++] = (Hit){ x, y, w, h, id }; }
 static int hit_at(float x, float y) { for (int i = 0; i < g_nhit; i++) { const Hit *h = &g_hit[i]; if (x >= h->x && x < h->x + h->w && y >= h->y && y < h->y + h->h) return h->id; } return -1; }
 
 static void sysdlg_ready(void) {      // before the first system window: it takes the Vita's language and its confirm button
