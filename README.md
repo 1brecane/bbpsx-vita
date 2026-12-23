@@ -41,7 +41,7 @@ Everything assumes the project lives in `~/bbpsx-vita` (scripts `cd` there):
 ~/bbpsx-vita/
   main.c collision.h ps1shader.h mipgen.h CMakeLists.txt      <- all from src/
   core/ world/ gameplay/ actors/ bosses/ combat/ fx/ render/ ui/ audio/ save/ cutscenes/ editors/ tables/   <- the parts of the game, also from src/
-  sce_sys/                                                    <- icon0.png, pic0.png, livearea/... (optional: `python3 tools/make_livearea.py DATA_FOLDER` makes them from the game's own title picture; the VPK builds without them)
+  sce_sys/                                                    <- icon0.png, pic0.png, livearea/... (optional: `python3 tools/make_livearea.py DATA_FOLDER` makes them from the game's own title picture, or from sce_sys/art/ if it holds bridge, stairs, street, graves (views of the maps), rune and sky .png, and then also art_1..4.bin, the pictures behind the title menu's other pages; the VPK builds without them)
   assets/                                                     <- your FModel export (Maps/, Char/, BP/, UI/, Cine/ ...)
   assets/tools/                                               <- everything from tools/
   build/                                                      <- cmake build folder

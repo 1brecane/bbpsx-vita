@@ -26,9 +26,26 @@ def art(w, h, lw, ly, dim, **kw):
 def save(im, name):
     p = os.path.join(out, name); os.makedirs(os.path.dirname(p), exist_ok=True)
     im.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG).save(p, optimize=True); print('wrote', os.path.normpath(p), im.size)
-save(art(128, 128, 0.94, 0.5, 0.8), 'icon0.png')
-save(art(960, 544, 0.55, 0.42, 0.9), 'pic0.png')
-save(art(840, 500, 0.0, 0.5, 0.9), 'livearea/contents/bg.png')
-save(art(280, 158, 0.9, 0.5, 0.6), 'livearea/contents/startup.png')
+pics = os.path.join(out, 'art'); have = lambda *n: all(os.path.exists(os.path.join(pics, k + '.png')) for k in n)
+if have('bridge', 'stairs', 'street', 'graves', 'rune', 'sky'):
+    # OUT/art: four 960x544 views of the game's maps with the Hunter, the Hunter's rune (huntersymbol) and the sky (t_YharnamSky1): every place gets its own picture
+    pic = lambda n: Image.open(os.path.join(pics, n + '.png'))
+    def put(im, l, w, cx, cy):
+        l = l.resize((round(w), round(l.height * w / l.width)), Image.LANCZOS); im = im.convert('RGBA'); im.alpha_composite(l, (round(im.width * cx - l.width / 2), round(im.height * cy - l.height / 2))); return im.convert('RGB')
+    def dim(im, k): return ImageEnhance.Brightness(im.convert('RGB')).enhance(k)
+    moon_d = open(os.path.join(src, 'moon.bin'), 'rb').read(); mw, mh = struct.unpack('<2I', moon_d[:8]); moon = Image.frombytes('RGBA', (mw, mh), moon_d[8:8 + mw * mh * 4]); moon.putalpha(moon.convert('L').point(lambda v: min(255, v * 4)))
+    rune = pic('rune').convert('RGBA'); red = Image.new('RGBA', rune.size, (150, 12, 12, 255)); red.putalpha(rune.getchannel('A'))
+    sky = pic('sky').convert('RGB'); night = sky.crop((330, 0, 670, 192)).resize((963, 544), Image.BICUBIC).crop((0, 0, 960, 544))
+    save(put(put(dim(sky.crop((20, 0, 120, 100)).resize((128, 128), Image.BICUBIC), 0.6), moon, 112, 0.5, 0.5), red, 46, 0.5, 0.5), 'icon0.png')
+    save(put(dim(night, 1.1), logo, 560, 0.5, 0.40), 'pic0.png')
+    save(dim(cover(pic('bridge').convert('RGB'), 840, 500), 1.1), 'livearea/contents/bg.png')
+    save(put(dim(cover(pic('stairs').convert('RGB'), 280, 158), 0.55), logo, 236, 0.5, 0.5), 'livearea/contents/startup.png')
+    for k, n in enumerate(('street', 'graves', 'stairs', 'bridge'), 1):      # the title menu's other pages: art_1 hunters, art_2 controls, art_3 credits, art_4 loading (same layout as title.bin)
+        im = pic(n).convert('RGBA').resize((480, 272), Image.LANCZOS); open(os.path.join(out, 'art_%d.bin' % k), 'wb').write(struct.pack('<2H', 480, 272) + im.tobytes())
+else:
+    save(art(128, 128, 0.94, 0.5, 0.8), 'icon0.png')
+    save(art(960, 544, 0.55, 0.42, 0.9), 'pic0.png')
+    save(art(840, 500, 0.0, 0.5, 0.9), 'livearea/contents/bg.png')
+    save(art(280, 158, 0.9, 0.5, 0.6), 'livearea/contents/startup.png')
 with open(os.path.join(out, 'livearea/contents/template.xml'), 'w') as f:
-    f.write('<?xml version="1.0" encoding="utf-8"?>\n<livearea style="a1" format-ver="01.00" content-rev="10">\n  <livearea-background>\n    <image>bg.png</image>\n  </livearea-background>\n  <gate>\n    <startup-image>startup.png</startup-image>\n  </gate>\n</livearea>\n')
+    f.write('<?xml version="1.0" encoding="utf-8"?>\n<livearea style="a1" format-ver="01.00" content-rev="11">\n  <livearea-background>\n    <image>bg.png</image>\n  </livearea-background>\n  <gate>\n    <startup-image>startup.png</startup-image>\n  </gate>\n</livearea>\n')

@@ -1,20 +1,33 @@
 // ui/title.c: title menu, controls, credits
 // ------------------------------------------------------------------ title screen: the artwork behind, the boot logo at the top, the menu under it
 static GLuint g_title_tex; static int g_title_w, g_title_h;
-static void title_load(void) {      // title.bin: u16 width, u16 height, then RGBA (same layout as logo.bin)
-    FILE *f = fopen("ux0:data/bbpsx/title.bin", "rb"); if (!f) f = fopen("app0:title.bin", "rb"); if (!f) return;
-    uint16_t hd[2];
+static GLuint title_pic(const char *name, int *w, int *h) {      // u16 width, u16 height, then RGBA (same layout as logo.bin); 0 = no such file
+    char p[64]; snprintf(p, sizeof p, "ux0:data/bbpsx/%s", name); FILE *f = fopen(p, "rb"); if (!f) { snprintf(p, sizeof p, "app0:%s", name); f = fopen(p, "rb"); } if (!f) return 0;
+    uint16_t hd[2]; GLuint t = 0;
     if (fread(hd, 2, 2, f) == 2 && hd[0] > 0 && hd[1] > 0 && hd[0] <= 1024 && hd[1] <= 1024) {
         size_t n = (size_t)hd[0] * hd[1] * 4; uint8_t *px = malloc(n);
-        if (px && fread(px, 1, n, f) == n) { g_title_w = hd[0]; g_title_h = hd[1]; glGenTextures(1, &g_title_tex); tex_upload(g_title_tex, g_title_w, g_title_h, px); glBindTexture(GL_TEXTURE_2D, g_title_tex);
+        if (px && fread(px, 1, n, f) == n) { *w = hd[0]; *h = hd[1]; glGenTextures(1, &t); tex_upload(t, *w, *h, px); glBindTexture(GL_TEXTURE_2D, t);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); }
         free(px);
     }
-    fclose(f);
+    fclose(f); return t;
+}
+static void title_load(void) { g_title_tex = title_pic("title.bin", &g_title_w, &g_title_h); }
+enum { PAGE_TITLE, PAGE_HUNTERS, PAGE_CONTROLS, PAGE_CREDITS, PAGE_LOADING };      // each has its own picture: title.bin, then art_1.bin .. art_4.bin (title.bin where one is missing)
+static GLuint g_art_tex; static int g_art_page, g_art_w, g_art_h;      // the one in memory besides title.bin
+static void title_page(int page) {
+    if (page == g_art_page) return;
+    if (g_art_tex) glDeleteTextures(1, &g_art_tex); g_art_tex = 0; g_art_page = page;
+    if (page != PAGE_TITLE) { char n[16]; snprintf(n, sizeof n, "art_%d.bin", page); g_art_tex = title_pic(n, &g_art_w, &g_art_h); }
 }
 static void title_quad(GLuint tex, float x, float y, float w, float h, float a) {
     float v[8] = { x, y, x + w, y, x, y + h, x + w, y + h }, t[8] = { 0, 0, 1, 0, 0, 1, 1, 1 };
     glBindTexture(GL_TEXTURE_2D, tex); glColor4f(1, 1, 1, a); glVertexPointer(2, GL_FLOAT, 0, v); glTexCoordPointer(2, GL_FLOAT, 0, t); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+}
+static void title_back(float a) {      // the page's picture, filling the screen
+    const GLuint t = g_art_tex ? g_art_tex : g_title_tex; if (!t) return;
+    const float iw = g_art_tex ? g_art_w : g_title_w, ih = g_art_tex ? g_art_h : g_title_h, sc = fmaxf((float)RES_W / iw, (float)RES_H / ih), w = iw * sc, h = ih * sc;
+    title_quad(t, (RES_W - w) * 0.5f, (RES_H - h) * 0.5f, w, h, a);
 }
 static void title_draw(const char **items, int n, int sel, float fade, const char *note) {
     glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -22,7 +35,7 @@ static void title_draw(const char **items, int n, int sel, float fade, const cha
     glMatrixMode(GL_PROJECTION); glPushMatrix(); glLoadIdentity(); glOrthof(0, RES_W, RES_H, 0, -1, 1); glMatrixMode(GL_MODELVIEW); glPushMatrix(); glLoadIdentity();
     glBindBuffer(GL_ARRAY_BUFFER, 0); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glEnableClientState(GL_VERTEX_ARRAY); glEnableClientState(GL_TEXTURE_COORD_ARRAY);
     float hk_ = hud_k; hud_k = 1.0f;
-    if (g_title_tex) { float sc = (float)RES_W / g_title_w, sh = (float)RES_H / g_title_h; if (sh > sc) sc = sh; float w = g_title_w * sc, h = g_title_h * sc; title_quad(g_title_tex, (RES_W - w) * 0.5f, (RES_H - h) * 0.5f, w, h, fade); }
+    title_back(fade);
     glDisable(GL_TEXTURE_2D); hud_rect(0, RES_H * 0.55f, (float)RES_W, RES_H * 0.45f, 0.0f, 0.0f, 0.0f, 0.38f * fade); hud_rect(0, 0, (float)RES_W, RES_H * 0.55f, 0.0f, 0.0f, 0.0f, 0.12f * fade); glEnable(GL_TEXTURE_2D);      // dim the lower part so the menu reads
     float menu_y = RES_H * 0.62f;      // title_orig: laid out like the original game's title screen: big logo in the middle, a small plain serif list under it, the credits along the bottom
     if (g_spl_tex) {      // the logo (a logo with no transparency is blended so its black drops out)
@@ -65,6 +78,7 @@ static int slot_info(int slot, int *lvl, int *cyc) {      // is there a hunter i
 }
 // ------------------------------------------------------------------ credits: credits.txt (made from the game's own credit widgets), scrolled over the title art
 static void controls_run(void) {      // controls_screen: the button layout, reached from the title menu
+    title_page(PAGE_CONTROLS);
     static const char *K[15] = { "Left stick", "Right stick", "{R1}", "{L1}", "{SQUARE}", "{TRIANGLE}", "{O}", "{X}", "{D-PAD UP}", "{D-PAD DOWN}", "{D-PAD LEFT}", "{D-PAD RIGHT}", "Front screen", "{R1}", "{START}" };
     static const char *A[15] = { "Move  (a light push walks)", "Look around", "Attack  (hold for a charged attack)", "Fire the pistol  (hold to aim, with {SQUARE})", "Transform your weapon", "Drink a blood vial", "Tap to roll,  hold to sprint", "Open, talk, use, pick up", "Use the quick item  (tap twice to cycle)", "Lock on or off", "Swap the left hand weapon", "Swap the right hand weapon", "Tap to lock on,  flick to change target", "Visceral attack on a staggered enemy", "Open the menu" };
     SceCtrlData pad; sceCtrlPeekBufferPositive(0, &pad, 1); unsigned prev = 0xffffffffu;
@@ -76,7 +90,7 @@ static void controls_run(void) {      // controls_screen: the button layout, rea
         glMatrixMode(GL_PROJECTION); glPushMatrix(); glLoadIdentity(); glOrthof(0, RES_W, RES_H, 0, -1, 1); glMatrixMode(GL_MODELVIEW); glPushMatrix(); glLoadIdentity();
         glBindBuffer(GL_ARRAY_BUFFER, 0); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glEnableClientState(GL_VERTEX_ARRAY); glEnableClientState(GL_TEXTURE_COORD_ARRAY);
         float hk_ = hud_k; hud_k = 1.0f;
-        if (g_title_tex) { float sc = (float)RES_W / g_title_w, sh = (float)RES_H / g_title_h; if (sh > sc) sc = sh; float w = g_title_w * sc, h = g_title_h * sc; title_quad(g_title_tex, (RES_W - w) * 0.5f, (RES_H - h) * 0.5f, w, h, 0.35f); }
+        title_back(g_art_tex ? 0.75f : 0.35f);
         glDisable(GL_TEXTURE_2D); hud_rect(0, 0, (float)RES_W, (float)RES_H, 0.0f, 0.0f, 0.0f, 0.62f); glEnable(GL_TEXTURE_2D);
         float tw = fb_run("Controls", 0, 0, 24.0f, 0, 0, 0, 0, 0); fb_run("Controls", RES_W * 0.5f - tw * 0.5f, RES_H * 0.07f, 24.0f, 0.95f, 0.88f, 0.7f, 1.0f, 1);
         glDisable(GL_TEXTURE_2D); hud_rect(RES_W * 0.5f - 160.0f, RES_H * 0.07f + 36.0f, 320.0f, 1.0f, 0.75f, 0.66f, 0.45f, 0.7f); glEnable(GL_TEXTURE_2D);
@@ -90,6 +104,7 @@ static void controls_run(void) {      // controls_screen: the button layout, rea
     }
 }
 static void credits_run(void) {
+    title_page(PAGE_CREDITS);
     char *buf = NULL; long bn = 0; FILE *f = fopen("ux0:data/bbpsx/credits.txt", "rb"); if (!f) f = fopen("app0:credits.txt", "rb");
     if (f) { fseek(f, 0, SEEK_END); bn = ftell(f); fseek(f, 0, SEEK_SET); if (bn > 0 && bn < 400000) { buf = malloc((size_t)bn + 2); if (buf && fread(buf, 1, (size_t)bn, f) != (size_t)bn) { free(buf); buf = NULL; } } fclose(f); }
     int nl = 0, cap = 0; char **ln = NULL; float *ly = NULL;
@@ -119,7 +134,7 @@ static void credits_run(void) {
         glMatrixMode(GL_PROJECTION); glPushMatrix(); glLoadIdentity(); glOrthof(0, RES_W, RES_H, 0, -1, 1); glMatrixMode(GL_MODELVIEW); glPushMatrix(); glLoadIdentity();
         glBindBuffer(GL_ARRAY_BUFFER, 0); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glEnableClientState(GL_VERTEX_ARRAY); glEnableClientState(GL_TEXTURE_COORD_ARRAY);
         float hk_ = hud_k; hud_k = 1.0f;
-        if (g_title_tex) { float sc = (float)RES_W / g_title_w, sh = (float)RES_H / g_title_h; if (sh > sc) sc = sh; float w = g_title_w * sc, h = g_title_h * sc; title_quad(g_title_tex, (RES_W - w) * 0.5f, (RES_H - h) * 0.5f, w, h, 0.35f); }
+        title_back(g_art_tex ? 0.75f : 0.35f);
         glDisable(GL_TEXTURE_2D); hud_rect(0, 0, (float)RES_W, (float)RES_H, 0.0f, 0.0f, 0.0f, 0.55f); glEnable(GL_TEXTURE_2D);
         float top = RES_H * 0.10f, bot = RES_H * 0.90f;
         if (!nl) hud_text(none[0], RES_W * 0.5f, RES_H * 0.5f, 2.5f, 0.9f, 0.55f, 0.45f, 1.0f);
@@ -202,10 +217,11 @@ static int title_run(void) {      // returns 1 for new game plus (g_slot is the 
                 else { char fp_[96]; save_delete(cs); look_delete(cs); slot_file(fp_, sizeof fp_, "lastpos", "txt", cs); remove(fp_); slot_file(fp_, sizeof fp_, "ladders", "txt", cs); remove(fp_); slot_file(fp_, sizeof fp_, "story", "txt", cs); remove(fp_); slot_file(fp_, sizeof fp_, "storyb", "txt", cs); remove(fp_); level = 2; sel = cs; conf = 0; snprintf(note, sizeof note, "HUNTER %d ERASED", cs + 1); }
             }
         }
-        title_draw(items, n, sel, fade, note); vglSwapBuffers(GL_FALSE);
+        title_page(level ? PAGE_HUNTERS : PAGE_TITLE); title_draw(items, n, sel, fade, note); vglSwapBuffers(GL_FALSE);
     }
-    { const char *ld[1] = { "LOADING" }; for (int k = 0; k < 2; k++) { title_draw(ld, 1, 0, 1.0f, ""); vglSwapBuffers(GL_FALSE); } }
+    title_page(PAGE_LOADING); { const char *ld[1] = { "LOADING" }; for (int k = 0; k < 2; k++) { title_draw(ld, 1, 0, 1.0f, ""); vglSwapBuffers(GL_FALSE); } }
     do { sceCtrlPeekBufferPositive(0, &pad, 1); } while (pad.buttons & (SCE_CTRL_CROSS | SCE_CTRL_START));
+    title_page(PAGE_TITLE);      // frees the page's picture before the maps load
     return res;
 }
 static void splash_overlay(void) {      // drawn over every game frame until the world has been running for a while: it stays up through the loading and the first seconds of play
