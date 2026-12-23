@@ -7,6 +7,7 @@ static int g_lang = 0;                                                     // 0 
 static int g_txt_i = 1; static const float TXT_K[3] = { 1.0f, 1.35f, 1.7f };      // text size: dialogue, hints, messages, lists
 static const char *const TXT_NAMES[3] = { "NORMAL", "LARGE", "HUGE" };
 static float ts(float cap) { return cap * TXT_K[g_txt_i]; }
+static float menu_zoom(void) { static const float K[3] = { 1.0f, 1.2f, 1.4f }; return K[g_txt_i]; }      // the shop and the Doll's menu grow as a whole (rows, icons, text); 1.4 is the most that fits above the buttons
 
 static unsigned tr_hash(const char *s) { unsigned h = 2166136261u; while (*s) { h ^= (unsigned char)*s++; h *= 16777619u; } return h; }
 #define TR_SLOTS 2048      // a power of two, well above twice LANG_N

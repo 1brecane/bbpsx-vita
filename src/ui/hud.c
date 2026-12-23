@@ -55,6 +55,7 @@ static void draw_hud(float hpf, float stf, float dt, int vials, int bullets, int
         mn_footer(px, Hh, "{D-PAD UP}{D-PAD DOWN}  MOVE      X  SELECT      O  BACK");
     }
     if (g_shop_ui) {      // shop_ui: the messengers' shop
+        float hk_ = hud_k; hud_k *= menu_zoom();
         float W = RES_W / hud_k, Hh = RES_H / hud_k; float px = W * 0.10f, py = Hh * 0.13f, gw = W * 0.80f; char b_[80];
         mn_frame(px, py, gw, W, Hh, g_ins ? "THE MESSENGERS  -  INSIGHT" : (g_gift ? "A GIFT  -  CHOOSE ONE" : "THE MESSENGERS"));
         if (g_ins) snprintf(b_, sizeof b_, "INSIGHT  %d", g_insight); else snprintf(b_, sizeof b_, "BLOOD ECHOES  %d", echoes); mn_fa(b_, px + 8, py + 62.0f, 22.0f, 0.97f, 0.92f, 0.78f, 1.0f, 1);
@@ -68,8 +69,8 @@ static void draw_hud(float hpf, float stf, float dt, int vials, int bullets, int
             mn_fa(id_ == 0 ? "BLOOD VIAL" : (id_ == 1 ? "QUICKSILVER BULLET" : (id_ == 2 ? "ANTIDOTE" : (id_ == 3 ? "SEDATIVE" : (id_ == 4 ? "PEBBLES X5" : (id_ == 5 ? "MOLOTOV COCKTAIL" : (id_ == 6 ? "FIRE PAPER" : (id_ == 7 ? "BOLT PAPER" : (id_ == 8 ? "THROWING KNIFE" : (id_ == 9 ? "HUNTERS MARK" : (id_ < 0 ? "LEAVE" : (id_ >= 300 ? ATT_BODY_N[id_ - 300] : (id_ >= 200 ? ATT_HAT_N[id_ - 200] : WPN[id_ - 100].name)))))))))))), px + (id_ >= 0 ? 50 : 8), y, 22.0f, cr, cg, cb, 1.0f, 1);
             if (id_ >= 0) ic_shop(id_, px + 6, y - 7, 36);      // shop_icons
             if (id_ >= 0) { if (id_ < 10) snprintf(b_, sizeof b_, "HELD %d   %d", g_shop_held[id_], cost_); else if (own_) snprintf(b_, sizeof b_, "OWNED"); else if (g_gift || (id_ >= 100 && id_ < 200 && cost_ == 0)) snprintf(b_, sizeof b_, "FREE"); else snprintf(b_, sizeof b_, "%d", cost_); float vw = mn_fa(b_, 0, 0, 20.0f, 0, 0, 0, 0, 0); int can_ = id_ >= 100 ? (!own_ && (g_gift || echoes >= cost_)) : echoes >= cost_; mn_fa(b_, px + gw - vw, y + 2, 20.0f, can_ ? cr : 0.9f, can_ ? cg : 0.4f, can_ ? cb : 0.35f, 1.0f, 1); } }
-        if (g_shop_sel < n_ && ids_[g_shop_sel] >= 100 && ids_[g_shop_sel] < 200) { const char *d_ = WPN[ids_[g_shop_sel] - 100].desc; mn_lines(d_, px + 8, py + 100.0f + vis_ * 44.0f + 6.0f, 14.0f, 17.0f, gw - 16.0f, 150.0f); }
-        mn_footer(px, Hh, "{D-PAD UP}{D-PAD DOWN}  MOVE      X  BUY      O  LEAVE");
+        if (g_shop_sel < n_ && ids_[g_shop_sel] >= 100 && ids_[g_shop_sel] < 200) { const char *d_ = WPN[ids_[g_shop_sel] - 100].desc; float dy_ = py + 100.0f + vis_ * 44.0f + 6.0f, dh_ = Hh - 60.0f / menu_zoom() - dy_; mn_lines(d_, px + 8, dy_, 14.0f, 17.0f, gw - 16.0f, dh_ < 150.0f ? dh_ : 150.0f); }
+        hud_k = hk_; mn_footer(px, RES_H / hud_k, "{D-PAD UP}{D-PAD DOWN}  MOVE      X  BUY      O  LEAVE");
     }
     if (g_up_ui) {      // up_ui: Gehrman's menu / the weapon upgrade list
         float W = RES_W / hud_k, Hh = RES_H / hud_k; float px = W * 0.10f, py = Hh * 0.13f, gw = W * 0.80f; char b_[96];
@@ -104,6 +105,7 @@ static void draw_hud(float hpf, float stf, float dt, int vials, int bullets, int
         mn_footer(px, Hh, g_gh_ui == 3 ? "{D-PAD UP}{D-PAD DOWN}  MOVE      X  SELECT      O  BACK" : "{D-PAD UP}{D-PAD DOWN}  MOVE      X  SELECT");
     }
     if (g_doll_ui) {      // doll_level: her menu / channel echoes
+        float hk_ = hud_k; hud_k *= menu_zoom();
         float W = RES_W / hud_k, Hh = RES_H / hud_k; float px = W * 0.10f, py = Hh * 0.13f, gw = W * 0.80f;
         mn_frame(px, py, gw, W, Hh, g_doll_ui == 1 ? "THE DOLL" : "CHANNEL ECHOES");
         if (g_doll_ui == 1) {
@@ -111,7 +113,7 @@ static void draw_hud(float hpf, float stf, float dt, int vials, int bullets, int
             for (int i = 0; i < 3; i++) { float y = py + 70.0f + i * 54.0f; int sel = i == g_doll_sel;
                 if (sel) { glDisable(GL_TEXTURE_2D); mn_bar((px - 14) * hud_k, (y - 12) * hud_k, (gw + 28) * hud_k, 46.0f * hud_k); }
                 mn_fa(R_[i], px + 8, y, 24.0f, sel ? 1.0f : 0.68f, sel ? 0.95f : 0.66f, sel ? 0.8f : 0.58f, 1.0f, 1); }
-            mn_footer(px, Hh, "{D-PAD UP}{D-PAD DOWN}  MOVE      X  SELECT      O  BACK");
+            hud_k = hk_; mn_footer(px, RES_H / hud_k, "{D-PAD UP}{D-PAD DOWN}  MOVE      X  SELECT      O  BACK");
         } else {
             int np_ = 0, cost_ = 0; for (int i = 0; i < 6; i++) np_ += g_doll_pend[i]; { int L_ = stat_level(); for (int k = 0; k < np_; k++) cost_ += lvl_cost(L_ + k); }
             char b_[64]; snprintf(b_, sizeof b_, "LEVEL  %d  >  %d", stat_level(), stat_level() + np_); mn_fa(b_, px + 8, py + 62.0f, 24.0f, 0.97f, 0.92f, 0.78f, 1.0f, 1);
@@ -125,7 +127,7 @@ static void draw_hud(float hpf, float stf, float dt, int vials, int bullets, int
                 if (i < 6) { mn_fa(SN_[i], px + 8, y, 22.0f, cr, cg, cb, 1.0f, 1); if (g_doll_pend[i]) snprintf(b_, sizeof b_, "%d  >  %d", g_stat[i], g_stat[i] + g_doll_pend[i]); else snprintf(b_, sizeof b_, "%d", g_stat[i]);
                     float vw = mn_fa(b_, 0, 0, 22.0f, 0, 0, 0, 0, 0); mn_fa(b_, px + gw - vw, y, 22.0f, cr, cg, cb, 1.0f, 1); }
                 else mn_fa(np_ ? "CONFIRM" : "CONFIRM  (CHOOSE A STAT)", px + 8, y, 22.0f, cr, cg, cb, 1.0f, 1); }
-            mn_footer(px, Hh, "{D-PAD UP}{D-PAD DOWN}  MOVE      {D-PAD LEFT}{D-PAD RIGHT}  CHANGE      X  ADD / CONFIRM      O  BACK");
+            hud_k = hk_; mn_footer(px, RES_H / hud_k, "{D-PAD UP}{D-PAD DOWN}  MOVE      {D-PAD LEFT}{D-PAD RIGHT}  CHANGE      X  ADD / CONFIRM      O  BACK");
         }
     }
     if (g_dlg_open && g_dlg_n > 0) dlg_draw();
