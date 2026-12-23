@@ -14,6 +14,8 @@
 #include <psp2/appmgr.h>
 #include <psp2/apputil.h>
 #include <psp2/system_param.h>
+#include <psp2/common_dialog.h>
+#include <psp2/ime_dialog.h>
 #include <psp2/io/stat.h>
 #include <malloc.h>
 #include <psp2/kernel/threadmgr.h>
@@ -359,7 +361,7 @@ int main(void) {
     if (a_lidle >= 0) H.anim[a_lidle].loop = 1;
     int ix_dsw = -1, gate_i = -1; float gate_t = 0.0f;
     int ix_door = -1, ix_sw = -1, ix_anim = -1, ix_col = 0, ix_trav = 0; float ix_t = -1.0f, ix_dur = 1.0f, ix_sx = 0, ix_sy = 0, ix_vx = 0, ix_vy = 0, ix_face = 0;
-    int lad_i = -1, lad_ph = 0, lad_dir = 0, lad_anim = -1, lad_top = 0, lad_cut = 0; float lad_t = 0.0f, lad_dur = 0.8f, lad_z = 0.0f, lad_z0 = 0.0f, lad_ztop = 0.0f, lad_dd = 0.75f, lad_sx = 0, lad_sy = 0, lad_face = 0;
+    int lad_i = -1, lad_ph = 0, lad_dir = 0, lad_anim = -1, lad_top = 0, lad_cut = 0, lad_side = 0; float lad_t = 0.0f, lad_dur = 0.8f, lad_z = 0.0f, lad_z0 = 0.0f, lad_ztop = 0.0f, lad_dd = 0.75f, lad_sx = 0, lad_sy = 0, lad_face = 0;
     float hp = HP_MAX, stam = STAM_MAX, stam_delay = 0.0f, rally = 0.0f, rally_wait = 0.0f;
     int pending_hurt = 0, swing_hit = 0, fall_air = 0; float step_acc = 0.6f, lad_sacc = 0.0f, fall_vz = 0.0f, fall_px = 0.0f, fall_py = 0.0f, fall_pz = 0.0f;
     int a_cur = a_idle >= 0 ? a_idle : 0, a_prev = -1;
@@ -1043,14 +1045,14 @@ int main(void) {
             }
         } else lock_idx = -1;
         prev_rx = rxv; prev_ry = ryv;
-        if (locked) {
+        if (locked && lad_i < 0) {
             turn_to(&yaw, lock_ang, 6.0f * dt);
             float lpx_, lpy_, lpz_; en_lockpoint(lock_idx, lock_pt, &lpx_, &lpy_, &lpz_);
             float dp = -0.2f + 0.4f * atan2f(lpz_ - (pl.z + CAM_HEIGHT), lock_d);
             pitch += (dp - pitch) * (dt * 5.0f > 1.0f ? 1.0f : dt * 5.0f);
         } else {
             yaw   -= rxv * 2.0f * dt;
-            if (lad_i >= 0 && fabsf(rxv) < 0.05f) turn_to(&yaw, lad_face, 3.0f * dt);      // on a ladder the camera moves behind him, away from the wall (the right stick still turns it)
+            if (lad_i >= 0 && fabsf(rxv) < 0.05f) { const float at_[3] = { pl.x, pl.y, pl.z + CAM_HEIGHT }; yaw = cam_ladder_yaw(&world, at_, yaw, pitch, CAM_DIST, lad_face, dt, &lad_side); }      // on a ladder the camera goes behind him, away from the wall (the right stick still turns it)
             if (!(g_noy && !(hunter_ok && g_aim))) pitch -= dz(pad.ry) * 1.6f * dt;      /* stick_noy: no camera pitch in standard play */
             if (g_noy && !(hunter_ok && g_aim) && !flying && (fabsf(dz(pad.lx)) + fabsf(dz(pad.ly))) > 0.25f) pitch += (-0.2f - pitch) * (dt * 3.0f > 1.0f ? 1.0f : dt * 3.0f);      /* stick_noy: walking and not locked on / aiming, the camera eases back to its default height */
         }
@@ -1568,7 +1570,7 @@ int main(void) {
                     Ladder *L = &lads[li];
                     float px = L->px, py = L->py;
                     if (px * px + py * py < 0.01f) { px = L->cx - pl.x; py = L->cy - pl.y; float n = sqrtf(px*px + py*py); if (n < 0.01f) { px = 1; py = 0; n = 1; } px /= n; py /= n; }
-                    lad_i = li; lad_sx = L->cx - px * LAD_OFF; lad_sy = L->cy - py * LAD_OFF; lad_face = atan2f(py, px); face = lad_face;
+                    lad_i = li; lad_side = 0; lad_sx = L->cx - px * LAD_OFF; lad_sy = L->cy - py * LAD_OFF; lad_face = atan2f(py, px); face = lad_face;
                     float gz; int has = cw_floor(&world, lad_sx, lad_sy, pl.z + 0.2f, &gz);
                     int from_top = pl.z > L->z0 + 1.5f && (!has || pl.z - gz > 1.0f);         // standing on a ledge above the ladder: step off backwards and climb down
                     lad_top = from_top; lad_z0 = pl.z; lad_z = pl.z;
@@ -2095,6 +2097,7 @@ int main(void) {
                 t_cur += dt * rate; t_prev += dt;
                 if (jump_t >= 0.0f && a_cur == a_jst && a_jst >= 0) { float jl_ = H.anim[a_jst].nf / H.anim[a_jst].fps - 0.03f; if (t_cur > jl_) t_cur = jl_; }      // player_jump: hold the last pose while airborne
                 if (dead_t >= 0.0f && a_death >= 0 && a_cur == a_death) { float dd = H.anim[a_death].nf / H.anim[a_death].fps - 0.03f; if (t_cur > dd) t_cur = dd; }     // stay on the floor
+                if (lad_i >= 0 && a_cur >= 0 && (a_cur == a_ltop || a_cur == a_ldnst || a_cur == a_lupst)) { float le_ = (float)(H.anim[a_cur].nf - 1) / H.anim[a_cur].fps; if (t_cur > le_) t_cur = le_; }      // hold the last pose: going round to the first one dropped him LAD_REACH for a moment
                 if (blend > 0.0f) { blend -= dt / blend_len; if (blend < 0.0f) blend = 0.0f; }
                 // --- third-person camera: orbit around his head, pulled in front of walls
                 { float kd_ = dt * 5.0f; if (kd_ > 1.0f) kd_ = 1.0f; g_cam_lag[0] -= g_cam_lag[0] * kd_; g_cam_lag[1] -= g_cam_lag[1] * kd_; if (fabsf(g_cam_lag[0]) > 1.5f) g_cam_lag[0] = g_cam_lag[0] > 0 ? 1.5f : -1.5f; if (fabsf(g_cam_lag[1]) > 1.5f) g_cam_lag[1] = g_cam_lag[1] > 0 ? 1.5f : -1.5f; }
@@ -2105,11 +2108,12 @@ int main(void) {
                 float cd_ = g_aim ? CAM_DIST * az_ : CAM_DIST;      // free_aim: closer, over the right shoulder
                 if (g_aim) { float sh_ = g_lefty ? -0.38f : 0.38f; tgt[0] += (sinf(yaw)) * sh_; tgt[1] += (-cosf(yaw)) * sh_; tgt[2] += 0.1f; }
                 static float tilt_, tilt_to_;      // cam_tilt: on stairs and under low ceilings the camera goes over or under the obstacle instead of into his back
-                tilt_to_ = g_aim ? 0.0f : cam_tilt(&world, tgt, yaw, pitch, cd_, tilt_to_);
+                tilt_to_ = g_aim ? 0.0f : cam_tilt(&world, tgt, yaw, pitch, cd_, tilt_to_, lad_i >= 0);
                 tilt_ += (tilt_to_ - tilt_) * (dt * 6.0f > 1.0f ? 1.0f : dt * 6.0f);
                 if (fabsf(tilt_) > 0.001f) { float p_ = pitch - tilt_; fx = cosf(p_) * cosf(yaw); fy = cosf(p_) * sinf(yaw); fz = sinf(p_); }
                 float dir[3] = { -fx, -fy, -fz }, want_d = cam_reach(&world, tgt, yaw, pitch - tilt_, cd_); if (want_d < 0.4f) want_d = 0.4f;
-                if (want_d < cam_dist) cam_dist = want_d;                  // snap in
+                if (want_d < cam_dist && lad_i >= 0) cam_dist += (want_d - cam_dist) * (dt * 3.0f > 1.0f ? 1.0f : dt * 3.0f);      // on a ladder beams and ledges cross the view for a moment as he climbs: come in slowly, not at once
+                else if (want_d < cam_dist) cam_dist = want_d;             // snap in
                 else cam_dist += (want_d - cam_dist) * (dt * 6.0f > 1.0f ? 1.0f : dt * 6.0f);   // ease out
                 g_cam_in = !g_aim && cam_dist < (g_cam_in ? 0.95f : 0.8f);      // no room at all: he is not drawn, rather than seen from the inside
                 ex = tgt[0] + dir[0] * cam_dist; ey = tgt[1] + dir[1] * cam_dist; ez = tgt[2] + dir[2] * cam_dist;

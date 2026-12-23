@@ -7,7 +7,7 @@ enum { LP_HEAD2 = 1, LP_HAIR = 10 };      // part ids; hair style h: LP_HAIR + 2
 enum { LT_FACE, LT_FACE_OLD, LT_HAIR, LT_HEAD, LT_N };
 #define N_SKIN 10
 #define N_HCOL 10
-typedef struct { int head, face, hair, hcol, skin, build, origin; char name[16]; } Look;
+typedef struct { int head, face, hair, hcol, skin, build, origin; char name[32]; } Look;      // name: up to 14 letters, UTF-8
 static Look g_look;                       // all zeroes: the Hunter as he always was in this port
 static int g_look_ok = 0;                 // looks.bin is there
 static int g_look_edit = 0;               // title menu: change the look of a hunter that already exists
@@ -86,7 +86,7 @@ static int look_read(int slot, Look *L) {      // 0: this hunter has no such fil
     char p[96]; slot_file(p, sizeof p, "look", "txt", slot); FILE *f = fopen(p, "r"); if (!f) return 0;
     Look t; memset(&t, 0, sizeof t); char line[80] = "";
     int ok = fscanf(f, "%d %d %d %d %d %d %d ", &t.head, &t.face, &t.hair, &t.hcol, &t.skin, &t.build, &t.origin) == 7;
-    if (ok && fgets(line, sizeof line, f)) { line[strcspn(line, "\r\n")] = 0; snprintf(t.name, sizeof t.name, "%.15s", line); }
+    if (ok && fgets(line, sizeof line, f)) { line[strcspn(line, "\r\n")] = 0; snprintf(t.name, sizeof t.name, "%.31s", line); }
     fclose(f);
     if (!ok || t.head < 0 || t.head > 1 || t.face < 0 || t.face > 1 || t.hair < 0 || t.hair > 2 || t.hcol < 0 || t.hcol >= N_HCOL || t.skin < 0 || t.skin >= N_SKIN || t.build < -3 || t.build > 3) return 0;
     *L = t; return 1;

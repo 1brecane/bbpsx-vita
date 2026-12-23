@@ -17,6 +17,50 @@ static const char *CR_L[CR_N] = { "NAME", "ORIGIN", "HEAD TYPE", "FACE TYPE", "H
 static const char *NAME_KEYS[5] = { "ABCDEFGHIJKLM", "NOPQRSTUVWXYZ", "abcdefghijklm", "nopqrstuvwxyz", "0123456789 -'" };
 #define NAME_MAX 14
 
+// ---- the name is typed on the Vita's own keyboard (the letter grid below is only used if it cannot be opened)
+static SceWChar16 g_ime_title[SCE_IME_DIALOG_MAX_TITLE_LENGTH], g_ime_start[NAME_MAX + 1], g_ime_text[NAME_MAX + 1];
+static void ime_from_utf8(const char *s, SceWChar16 *d, int cap) {
+    int n = 0;
+    while (*s && n < cap - 1) { unsigned c = (unsigned char)*s++; if (c >= 0xC0 && c < 0xE0 && (*s & 0xC0) == 0x80) c = (c & 0x1F) << 6 | (*s++ & 0x3F); d[n++] = (SceWChar16)c; }
+    d[n] = 0;
+}
+static void ime_to_name(const SceWChar16 *s, char *d, size_t cap) {      // keeps what the game's font can draw; other accents lose the accent; no spaces at either end
+    static const struct { SceWChar16 a, b; char c; } PLAIN[] = { { 0xC0, 0xC5, 'A' }, { 0xC7, 0xC7, 'C' }, { 0xC8, 0xCB, 'E' }, { 0xCC, 0xCF, 'I' }, { 0xD1, 0xD1, 'N' }, { 0xD2, 0xD6, 'O' }, { 0xD9, 0xDC, 'U' }, { 0xDD, 0xDD, 'Y' },
+        { 0xE0, 0xE5, 'a' }, { 0xE7, 0xE7, 'c' }, { 0xE8, 0xEB, 'e' }, { 0xEC, 0xEF, 'i' }, { 0xF1, 0xF1, 'n' }, { 0xF2, 0xF6, 'o' }, { 0xF9, 0xFC, 'u' }, { 0xFD, 0xFD, 'y' }, { 0xFF, 0xFF, 'y' }, { 0x2018, 0x2019, '\'' } };
+    size_t n = 0; int acc;
+    for (; *s && n + 3 < cap; s++) {
+        const SceWChar16 c = *s;
+        if (c >= 0xC0 && c <= 0xFF && ac_letter((unsigned char)(0x80 | (c & 0x3F)), &acc)) { d[n++] = (char)0xC3; d[n++] = (char)(0x80 | (c & 0x3F)); continue; }
+        if (c >= 32 && c < 127) { if (c != '{' && c != '}' && !(c == ' ' && !n)) d[n++] = (char)c; continue; }      // (braces are button pictures in the game's texts)
+        for (unsigned i = 0; i < sizeof PLAIN / sizeof *PLAIN; i++) if (c >= PLAIN[i].a && c <= PLAIN[i].b) { d[n++] = PLAIN[i].c; break; }
+    }
+    while (n && d[n - 1] == ' ') n--;
+    d[n] = 0;
+}
+static int ime_open(void) {      // 1 = the keyboard is on its way
+    static int ready; char t[64];
+    if (!ready) {
+        SceAppUtilInitParam ip; SceAppUtilBootParam bp; memset(&ip, 0, sizeof ip); memset(&bp, 0, sizeof bp); sceAppUtilInit(&ip, &bp);      // (an error if it was done before: harmless)
+        SceCommonDialogConfigParam c; sceCommonDialogConfigParamInit(&c); int v;
+        if (sceAppUtilSystemParamGetInt(SCE_SYSTEM_PARAM_ID_LANG, &v) >= 0) c.language = (SceSystemParamLang)v;
+        if (sceAppUtilSystemParamGetInt(SCE_SYSTEM_PARAM_ID_ENTER_BUTTON, &v) >= 0) c.enterButtonAssign = (SceSystemParamEnterButtonAssign)v;
+        sceCommonDialogSetConfigParam(&c); ready = 1;
+    }
+    mn_tc("HUNTER'S NAME", t, sizeof t); ime_from_utf8(t, g_ime_title, SCE_IME_DIALOG_MAX_TITLE_LENGTH);
+    ime_from_utf8(g_look.name, g_ime_start, NAME_MAX + 1); memset(g_ime_text, 0, sizeof g_ime_text);
+    SceImeDialogParam p; sceImeDialogParamInit(&p);
+    p.type = SCE_IME_TYPE_DEFAULT; p.dialogMode = SCE_IME_DIALOG_DIALOG_MODE_WITH_CANCEL; p.textBoxMode = SCE_IME_DIALOG_TEXTBOX_MODE_WITH_CLEAR;
+    p.title = g_ime_title; p.maxTextLength = NAME_MAX; p.initialText = g_ime_start; p.inputTextBuffer = g_ime_text;
+    const int r = sceImeDialogInit(&p); if (r < 0) { snprintf(t, sizeof t, "keyboard: cannot open, 0x%08X", (unsigned)r); maplog("%s%s", t, ""); }
+    return r >= 0;
+}
+static int ime_done(void) {      // 1 = it has closed (and the name is taken over, unless it was cancelled or left empty)
+    if (sceImeDialogGetStatus() == SCE_COMMON_DIALOG_STATUS_RUNNING) return 0;
+    SceImeDialogResult r; memset(&r, 0, sizeof r); sceImeDialogGetResult(&r); sceImeDialogTerm();
+    if (r.button == SCE_IME_DIALOG_BUTTON_ENTER) { char n[sizeof g_look.name]; ime_to_name(g_ime_text, n, sizeof n); if (n[0]) snprintf(g_look.name, sizeof g_look.name, "%s", n); }
+    return 1;
+}
+
 static int cr_step(int v, int d, int n) { return (v + d + n) % n; }
 static void cr_change(int row, int d) {
     Look *L = &g_look;
@@ -114,7 +158,7 @@ static void creator_run(const PS1Shader *ps, int fresh) {      // fresh: a new h
     const Look before = g_look; const int att0 = g_att[0], hide_wpn = g_hide_wpn, hide_w = HUNT.hide_w, pistol = HUNT.show_pistol; Char *cur = CUR;
     CUR = &HUNT; g_hide_wpn = 1; HUNT.hide_w = 1; HUNT.show_pistol = 0; if (g_look_ok) g_att[0] = HAT_NONE;
     if (!g_look.name[0] && fresh) snprintf(g_look.name, sizeof g_look.name, "Hunter");
-    int anim = hunter_anim_find("Hunter_Idle"), sel = 0, typing = 0, kx = 0, ky = 0; if (anim < 0) anim = 0;
+    int anim = hunter_anim_find("Hunter_Idle"), sel = 0, typing = 0, ime = 0, kx = 0, ky = 0; if (anim < 0) anim = 0;
     float t = 0.0f, turn = 0.35f, zoom = 0.0f, rep = 0.0f; unsigned prev = 0xffffffffu, held = 0; uint64_t last = sceKernelGetProcessTimeWide();
     for (;;) {
         SceCtrlData pad; sceCtrlPeekBufferPositive(0, &pad, 1);
@@ -124,13 +168,15 @@ static void creator_run(const PS1Shader *ps, int fresh) {      // fresh: a new h
         unsigned p = btn & ~prev; prev = btn;
         const unsigned dirs = SCE_CTRL_UP | SCE_CTRL_DOWN | SCE_CTRL_LEFT | SCE_CTRL_RIGHT;      // a direction held down repeats
         if ((btn & dirs) != held) { held = btn & dirs; rep = 0.4f; } else if (held && (rep -= dt) <= 0.0f) { rep = 0.12f; p |= held; }
+        if (ime) btn = p = 0, pad.rx = 128;
         if (btn & SCE_CTRL_LTRIGGER) turn -= 2.2f * dt; if (btn & SCE_CTRL_RTRIGGER) turn += 2.2f * dt;
         if (abs(pad.rx - 128) > 40) turn += (float)(pad.rx - 128) / 128.0f * 2.6f * dt;
         const int row = rows[sel], dx = ((p & SCE_CTRL_RIGHT) != 0) - ((p & SCE_CTRL_LEFT) != 0), dy = ((p & SCE_CTRL_DOWN) != 0) - ((p & SCE_CTRL_UP) != 0);
-        if (typing) {
+        if (ime) { if (ime_done()) { ime = 0; prev = 0xffffffffu; } }      // the keyboard has the buttons; the press that closes it does nothing here
+        else if (typing) {
             size_t len = strlen(g_look.name); kx = cr_step(kx, dx, 13); ky = cr_step(ky, dy, 5);
             if ((p & SCE_CTRL_CROSS) && len < NAME_MAX) { g_look.name[len] = NAME_KEYS[ky][kx]; g_look.name[len + 1] = 0; }
-            if ((p & SCE_CTRL_SQUARE) && len) g_look.name[len - 1] = 0;
+            if ((p & SCE_CTRL_SQUARE) && len) { do g_look.name[--len] = 0; while (len && (unsigned char)g_look.name[len - 1] == 0xC3); }
             if (p & (SCE_CTRL_START | SCE_CTRL_CIRCLE)) {      // no spaces at either end
                 char *q = g_look.name; while (*q == ' ') q++; memmove(g_look.name, q, strlen(q) + 1);
                 for (len = strlen(g_look.name); len && g_look.name[len - 1] == ' '; len--) g_look.name[len - 1] = 0;
@@ -140,10 +186,10 @@ static void creator_run(const PS1Shader *ps, int fresh) {      // fresh: a new h
             if ((p & SCE_CTRL_SQUARE) && g_look_ok) g_att[0] = g_att[0] == HAT_NONE ? att0 : HAT_NONE;
             if ((p & SCE_CTRL_CIRCLE) && !fresh) { g_look = before; look_apply(); break; }
             if (p & SCE_CTRL_START) sel = n - 1;
-            else if (p & SCE_CTRL_CROSS) { if (row == CR_DONE) { look_save(); break; } if (row == CR_NAME) typing = 1; else cr_change(row, 1); }
+            else if (p & SCE_CTRL_CROSS) { if (row == CR_DONE) { look_save(); break; } if (row == CR_NAME) { if (ime_open()) ime = 1; else typing = 1; } else cr_change(row, 1); }
         }
         const float want = rows[sel] >= CR_HEAD && rows[sel] <= CR_SKIN ? 1.0f : 0.0f; zoom += (want - zoom) * fminf(1.0f, dt * 6.0f);
-        cr_draw_hunter(ps, anim, t, turn, zoom); cr_draw_menu(rows, n, sel, typing, kx, ky, fresh); vglSwapBuffers(GL_FALSE);
+        cr_draw_hunter(ps, anim, t, turn, zoom); cr_draw_menu(rows, n, sel, typing, kx, ky, fresh); vglSwapBuffers(ime ? GL_TRUE : GL_FALSE);      // GL_TRUE: the system draws its keyboard on top
     }
     g_att[0] = att0; g_hide_wpn = hide_wpn; HUNT.hide_w = hide_w; HUNT.show_pistol = pistol; CUR = cur;
     if (fresh) { const Origin *o = &ORIGINS[g_look.origin]; memcpy(g_stat, o->stat, sizeof g_stat); stats_apply(); g_echoes = o->echoes; }

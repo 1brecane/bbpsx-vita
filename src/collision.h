@@ -145,16 +145,33 @@ static float cam_reach(const ColWorld *w, const float *tgt, float yaw, float pit
     float c = cosf(pitch), d[3] = { -c * cosf(yaw), -c * sinf(yaw), -sinf(pitch) }, th;
     return cw_raycast(w, tgt, d, dist + CAM_GAP, &th) ? (th - CAM_GAP > 0.0f ? th - CAM_GAP : 0.0f) : dist;
 }
-static float cam_tilt(const ColWorld *w, const float *tgt, float yaw, float pitch, float dist, float cur) {
-    static const float OFF[] = { 0.15f, -0.15f, 0.3f, -0.3f, 0.45f, -0.45f, 0.6f, 0.8f };
+static float cam_tilt(const ColWorld *w, const float *tgt, float yaw, float pitch, float dist, float cur, int ladder) {
+    static const float OFF[] = { 0.15f, -0.15f, 0.3f, -0.3f, 0.45f, -0.45f, 0.6f, 0.8f, 1.0f };      // (the last only on a ladder: down a narrow shaft the only room is above him)
+    const float cost = ladder ? 0.6f : 1.2f;
     float best = cam_reach(w, tgt, yaw, pitch, dist), pick = 0.0f;
     if (best >= dist * 0.8f) return 0.0f;
-    for (unsigned i = 0; i < sizeof OFF / sizeof *OFF; i++) {
+    for (unsigned i = 0; i < sizeof OFF / sizeof *OFF - !ladder; i++) {
         float p = pitch - OFF[i]; if (p < -1.2f || p > 0.6f) continue;
-        float r = cam_reach(w, tgt, yaw, p, dist) - fabsf(OFF[i]) * 1.2f + (fabsf(OFF[i] - cur) < 0.08f ? 0.3f : 0.0f);
+        float r = cam_reach(w, tgt, yaw, p, dist) - fabsf(OFF[i]) * cost + (fabsf(OFF[i] - cur) < 0.08f ? 0.3f : 0.0f);
         if (r > best + 0.2f) { best = r; pick = OFF[i]; }
     }
     return pick;
+}
+// On a ladder: the camera's yaw goes to `face` (behind him, the wall in front). From the top he looks away from the wall, so it has to go half way round:
+// quickly, before he sinks below the ledge, and by the side with more room. *side: 0 when he takes hold, then the way round that was chosen.
+static float cam_ladder_yaw(const ColWorld *w, const float *tgt, float yaw, float pitch, float dist, float face, float dt, int *side) {
+    float d = face - yaw; while (d > 3.14159265f) d -= 6.28318531f; while (d < -3.14159265f) d += 6.28318531f;
+    if (!*side) {
+        *side = d < 0.0f ? -1 : 1;
+        if (fabsf(d) > 2.2f) {
+            float l = 0.0f, r = 0.0f;
+            for (int i = 1; i <= 3; i++) { l += cam_reach(w, tgt, yaw + 0.7f * (float)i, pitch, dist); r += cam_reach(w, tgt, yaw - 0.7f * (float)i, pitch, dist); }
+            if (fabsf(l - r) > 0.5f) *side = l > r ? 1 : -1;
+        }
+    }
+    if (fabsf(d) > 2.0f && d * (float)*side < 0.0f) d += 6.28318531f * (float)*side;      // the long way, if that is the free side
+    const float m = (fabsf(d) > 1.0f ? 7.0f : 0.8f + 6.2f * fabsf(d)) * dt;      // slows down as it arrives
+    return fabsf(d) <= m ? face : yaw + (d > 0.0f ? m : -m);
 }
 
 // Highest floor-like surface at (x,y) with z <= zmax. Floor-like = |nz| > 0.7

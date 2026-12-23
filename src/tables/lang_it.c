@@ -22,7 +22,7 @@ static const TrPair LANG_IT[] = {
 { "NO CREDITS FILE FOUND  (ux0:data/bbpsx/credits.txt)", "Manca il file dei riconoscimenti" }, { "REBUILT BY FUXKHEAD", "Ricostruito da Fuxkhead" },
 // ---- character creator
 { "CREATE YOUR HUNTER", "Crea il tuo cacciatore" }, { "CHANGE APPEARANCE", "Cambia aspetto" }, { "BEGIN THE HUNT", "Inizia la caccia" }, { "SAVE AND CONTINUE", "Salva e continua" },
-{ "NAME", "Nome" }, { "ORIGIN", "Origine" }, { "HEAD TYPE", "Testa" }, { "FACE TYPE", "Viso" }, { "HAIR TYPE", "Capelli" }, { "HAIR COLOR", "Colore capelli" }, { "SKIN COLOR", "Colore pelle" }, { "BODY TYPE", "Corporatura" },
+{ "NAME", "Nome" }, { "HUNTER'S NAME", "Nome del cacciatore" }, { "ORIGIN", "Origine" }, { "HEAD TYPE", "Testa" }, { "FACE TYPE", "Viso" }, { "HAIR TYPE", "Capelli" }, { "HAIR COLOR", "Colore capelli" }, { "SKIN COLOR", "Colore pelle" }, { "BODY TYPE", "Corporatura" },
 { "WITH SCARF", "Con sciarpa" }, { "BARE FACE", "Viso scoperto" }, { "YOUNG", "Giovane" }, { "OLD", "Vecchio" }, { "NO HAT", "Senza cappello" }, { "LEVEL", "Livello" },
 { "ASH GREY", "Grigio cenere" }, { "BLACK", "Nero" }, { "DARK BROWN", "Castano scuro" }, { "BROWN", "Castano" }, { "CHESTNUT", "Ramato" }, { "RED", "Rosso" }, { "BLOND", "Biondo" }, { "SANDY", "Biondo cenere" }, { "WHITE", "Bianco" }, { "BLOOD RED", "Rosso sangue" },
 { "MILQUETOAST", "Persona mite" }, { "Ordinary, happy upbringing. All attributes average.", "Infanzia normale e felice. Tutti gli attributi nella media." },

@@ -193,7 +193,7 @@ static void inv_draw_items(int vials, int bullets) {
 }
 static void inv_draw_status(void) {
     float W = RES_W / hud_k, Hh = RES_H / hud_k; float px = W * 0.085f, py = Hh * 0.13f, gw = 6 * 96.0f - 12.0f;
-    char who_[24]; snprintf(who_, sizeof who_, "\1%s", g_look.name); mn_frame(px, py, gw, W, Hh, g_look.name[0] ? who_ : "STATUS");
+    char who_[40]; snprintf(who_, sizeof who_, "\1%s", g_look.name); mn_frame(px, py, gw, W, Hh, g_look.name[0] ? who_ : "STATUS");
     for (int i = 0; i < 7; i++) {
         float y = py + 84.0f + i * 62.0f;
         glDisable(GL_TEXTURE_2D); hud_rect((px - 10) * hud_k, (y + 46) * hud_k, (gw + 20) * hud_k, 1.0f * hud_k, 0.5f, 0.44f, 0.3f, 0.6f);
