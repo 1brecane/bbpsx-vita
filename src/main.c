@@ -16,6 +16,7 @@
 #include <psp2/system_param.h>
 #include <psp2/common_dialog.h>
 #include <psp2/ime_dialog.h>
+#include <psp2/message_dialog.h>
 #include <psp2/io/stat.h>
 #include <malloc.h>
 #include <psp2/kernel/threadmgr.h>
@@ -111,6 +112,7 @@
 #include "world/doors.c"
 #include "world/sky.c"
 #include "world/map_load.c"
+#include "ui/system.c"
 #include "ui/splash.c"
 #include "ui/title.c"
 #include "ui/death.c"

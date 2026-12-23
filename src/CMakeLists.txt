@@ -38,12 +38,10 @@ endforeach()
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/sce_sys/looks.bin")
   list(APPEND ART FILE "${CMAKE_CURRENT_SOURCE_DIR}/sce_sys/looks.bin" "looks.bin")
 endif()
-# pictures behind the title menu's other pages (tools/make_livearea.py), if made
-foreach(k 1 2 3 4)
-  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/sce_sys/art_${k}.bin")
-    list(APPEND ART FILE "${CMAKE_CURRENT_SOURCE_DIR}/sce_sys/art_${k}.bin" "art_${k}.bin")
-  endif()
-endforeach()
+# the picture behind the title menu's pages (tools/make_menu_back.py), if made
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/sce_sys/menuback.bin")
+  list(APPEND ART FILE "${CMAKE_CURRENT_SOURCE_DIR}/sce_sys/menuback.bin" "menuback.bin")
+endif()
 vita_create_vpk(bbpsx_hello.vpk ${VITA_TITLEID} bbpsx_hello.self
   VERSION ${VITA_VERSION} NAME ${VITA_APP_NAME}
   ${ART}

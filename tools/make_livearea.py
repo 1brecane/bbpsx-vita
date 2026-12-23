@@ -40,8 +40,6 @@ if have('bridge', 'stairs', 'street', 'graves', 'rune', 'sky'):
     save(put(dim(night, 1.1), logo, 560, 0.5, 0.40), 'pic0.png')
     save(dim(cover(pic('bridge').convert('RGB'), 840, 500), 1.1), 'livearea/contents/bg.png')
     save(put(dim(cover(pic('stairs').convert('RGB'), 280, 158), 0.55), logo, 236, 0.5, 0.5), 'livearea/contents/startup.png')
-    for k, n in enumerate(('street', 'graves', 'stairs', 'bridge'), 1):      # the title menu's other pages: art_1 hunters, art_2 controls, art_3 credits, art_4 loading (same layout as title.bin)
-        im = pic(n).convert('RGBA').resize((480, 272), Image.LANCZOS); open(os.path.join(out, 'art_%d.bin' % k), 'wb').write(struct.pack('<2H', 480, 272) + im.tobytes())
 else:
     save(art(128, 128, 0.94, 0.5, 0.8), 'icon0.png')
     save(art(960, 544, 0.55, 0.42, 0.9), 'pic0.png')

@@ -12,6 +12,7 @@ static const Origin ORIGINS[] = {      // the original's; stats: vitality, endur
     { "WASTE OF SKIN", "You are nothing. Talentless. You shouldn't have been born.", { 10, 9, 10, 9, 7, 9 }, 10 },
 };
 #define N_ORIGIN ((int)(sizeof ORIGINS / sizeof *ORIGINS))
+static const char *origin_name(int i) { return i >= 0 && i < N_ORIGIN ? ORIGINS[i].name : ""; }
 enum { CR_NAME, CR_ORIGIN, CR_HEAD, CR_FACE, CR_HAIR, CR_HCOL, CR_SKIN, CR_BUILD, CR_DONE, CR_N };
 static const char *CR_L[CR_N] = { "NAME", "ORIGIN", "HEAD TYPE", "FACE TYPE", "HAIR TYPE", "HAIR COLOR", "SKIN COLOR", "BODY TYPE", "" };
 static const char *NAME_KEYS[5] = { "ABCDEFGHIJKLM", "NOPQRSTUVWXYZ", "abcdefghijklm", "nopqrstuvwxyz", "0123456789 -'" };
@@ -38,14 +39,7 @@ static void ime_to_name(const SceWChar16 *s, char *d, size_t cap) {      // keep
     d[n] = 0;
 }
 static int ime_open(void) {      // 1 = the keyboard is on its way
-    static int ready; char t[64];
-    if (!ready) {
-        SceAppUtilInitParam ip; SceAppUtilBootParam bp; memset(&ip, 0, sizeof ip); memset(&bp, 0, sizeof bp); sceAppUtilInit(&ip, &bp);      // (an error if it was done before: harmless)
-        SceCommonDialogConfigParam c; sceCommonDialogConfigParamInit(&c); int v;
-        if (sceAppUtilSystemParamGetInt(SCE_SYSTEM_PARAM_ID_LANG, &v) >= 0) c.language = (SceSystemParamLang)v;
-        if (sceAppUtilSystemParamGetInt(SCE_SYSTEM_PARAM_ID_ENTER_BUTTON, &v) >= 0) c.enterButtonAssign = (SceSystemParamEnterButtonAssign)v;
-        sceCommonDialogSetConfigParam(&c); ready = 1;
-    }
+    char t[64]; sysdlg_ready();
     mn_tc("HUNTER'S NAME", t, sizeof t); ime_from_utf8(t, g_ime_title, SCE_IME_DIALOG_MAX_TITLE_LENGTH);
     ime_from_utf8(g_look.name, g_ime_start, NAME_MAX + 1); memset(g_ime_text, 0, sizeof g_ime_text);
     SceImeDialogParam p; sceImeDialogParamInit(&p);

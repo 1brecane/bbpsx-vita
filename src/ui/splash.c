@@ -30,7 +30,8 @@ static void splash_draw(float fadeout, int clear) {      // fadeout 0 = fully sh
         glVertexPointer(2, GL_FLOAT, 0, v); glTexCoordPointer(2, GL_FLOAT, 0, t); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4); }
         { const char *cr_ = "REBUILT BY FUXKHEAD"; float csz_ = 1.6f, cw_ = fa_run(cr_, 0, 0, 5.0f * csz_, 0, 0, 0, 0, 0), hk_ = hud_k; hud_k = 1.0f;      // credit: small, bottom right corner (the font code scales by hud_k, which only the in-game HUD sets - so 1 here)
           glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glEnable(GL_TEXTURE_2D); glEnableClientState(GL_TEXTURE_COORD_ARRAY);
-          hud_text(cr_, RES_W - 14.0f - cw_ * 0.5f, RES_H - 14.0f - 5.0f * csz_, csz_, 0.75f, 0.75f, 0.78f, 0.85f * (1.0f - fadeout)); { float vw_ = fa_run("1.09", 0, 0, 5.0f * csz_, 0, 0, 0, 0, 0); hud_text("1.09", 14.0f + vw_ * 0.5f, RES_H - 14.0f - 5.0f * csz_, csz_, 0.75f, 0.75f, 0.78f, 0.85f * (1.0f - fadeout)); } hud_k = hk_; glDisable(GL_BLEND); }
+          hud_text(cr_, RES_W - 14.0f - cw_ * 0.5f, RES_H - 14.0f - 5.0f * csz_, csz_, 0.75f, 0.75f, 0.78f, 0.85f * (1.0f - fadeout)); { float vw_ = fa_run("1.09", 0, 0, 5.0f * csz_, 0, 0, 0, 0, 0); hud_text("1.09", 14.0f + vw_ * 0.5f, RES_H - 14.0f - 5.0f * csz_, csz_, 0.75f, 0.75f, 0.78f, 0.85f * (1.0f - fadeout)); }
+          { const char *l_ = "Bloodborne PSX is a fan project. Bloodborne is a trademark of Sony Interactive Entertainment.  Rebuilt by Fuxkhead"; const float lw_ = fb_run(l_, 0, 0, 9.0f, 0, 0, 0, 0, 0); fb_run(l_, (RES_W - lw_) * 0.5f, RES_H - 48.0f, 9.0f, 0.75f, 0.75f, 0.78f, 0.8f * (1.0f - fadeout), 1); } hud_k = hk_; glDisable(GL_BLEND); }
         glPopMatrix(); glMatrixMode(GL_PROJECTION); glPopMatrix(); glMatrixMode(GL_MODELVIEW);
         glColor4f(1, 1, 1, 1); glDisable(GL_BLEND); glEnable(GL_DEPTH_TEST); glEnable(GL_FOG); glEnable(GL_ALPHA_TEST);
     }

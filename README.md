@@ -41,7 +41,7 @@ Everything assumes the project lives in `~/bbpsx-vita` (scripts `cd` there):
 ~/bbpsx-vita/
   main.c collision.h ps1shader.h mipgen.h CMakeLists.txt      <- all from src/
   core/ world/ gameplay/ actors/ bosses/ combat/ fx/ render/ ui/ audio/ save/ cutscenes/ editors/ tables/   <- the parts of the game, also from src/
-  sce_sys/                                                    <- icon0.png, pic0.png, livearea/... (optional: `python3 tools/make_livearea.py DATA_FOLDER` makes them from the game's own title picture, or from sce_sys/art/ if it holds bridge, stairs, street, graves (views of the maps), rune and sky .png, and then also art_1..4.bin, the pictures behind the title menu's other pages; the VPK builds without them)
+  sce_sys/                                                    <- icon0.png, pic0.png, livearea/... (optional: `python3 tools/make_livearea.py DATA_FOLDER` makes them from the game's own title picture, or from sce_sys/art/ if it holds bridge, stairs, street, graves (views of the maps), rune and sky .png; the VPK builds without them), menuback.bin (`python3 tools/make_menu_back.py`: the picture behind the title menu's pages, drawn by the script)
   assets/                                                     <- your FModel export (Maps/, Char/, BP/, UI/, Cine/ ...)
   assets/tools/                                               <- everything from tools/
   build/                                                      <- cmake build folder
@@ -63,6 +63,7 @@ Install the VPK on the Vita (VitaShell). The data folder (step 4) goes to `ux0:d
 
 - START > System > **Text size** (normal, large, huge; `textsize.txt`) and **Language** (English, Italian; `lang.txt`). The first time the game takes the language of the Vita. Voices stay in English.
 - The Italian texts are in `src/tables/lang_it.c`; `python3 tools/check_translation.py DATA_FOLDER --missing` checks them and lists the texts without a translation.
+- The title menu can be used with the buttons or by touching the screen: touch a row to pick it, `<` and `>` to change a value, the words in the band along the bottom for X and O. Text size, language, volumes and the controls page are also under **Settings** there.
 - Compiled shaders are kept in `ux0:data/bbpsx/shaders/`: the first start after an update compiles them, the next ones read them. The folder can be deleted at any time.
 
 ### How the source is organised
