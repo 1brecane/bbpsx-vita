@@ -31,4 +31,4 @@ save(art(960, 544, 0.55, 0.42, 0.9), 'pic0.png')
 save(art(840, 500, 0.0, 0.5, 0.9), 'livearea/contents/bg.png')
 save(art(280, 158, 0.9, 0.5, 0.6), 'livearea/contents/startup.png')
 with open(os.path.join(out, 'livearea/contents/template.xml'), 'w') as f:
-    f.write('<?xml version="1.0" encoding="utf-8"?>\n<livearea style="a1" format-ver="01.00" content-rev="1">\n  <livearea-background>\n    <image>bg.png</image>\n  </livearea-background>\n  <gate>\n    <startup-image>startup.png</startup-image>\n  </gate>\n</livearea>\n')
+    f.write('<?xml version="1.0" encoding="utf-8"?>\n<livearea style="a1" format-ver="01.00" content-rev="10">\n  <livearea-background>\n    <image>bg.png</image>\n  </livearea-background>\n  <gate>\n    <startup-image>startup.png</startup-image>\n  </gate>\n</livearea>\n')
